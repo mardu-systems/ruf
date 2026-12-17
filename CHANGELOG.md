@@ -1,5 +1,25 @@
 # What's new in Ruf?
 
+## 0.3.0 · Preview
+
+- Choose Compact or Expanded in General settings. A wide window shows contacts or call history beside the dialer and keeps them visible during calls. Resizing the window by hand preserves your preferred startup size.
+- Open telephone links (tel:) with Ruf on macOS, Windows and Linux. The number appears in the dialer for review. During a call, it waits until you hang up. You decide when to call.
+- Search by name or number directly in the dialer. Ruf suggests up to three numbers from authorized contacts and respects your favorites preference. Press Enter on a single name match to fill the number. You can also hide the keypad.
+- Choose a country or region for matching national and international numbers independently of the display language. Ruf uses it to recognize contacts when dialing, on incoming calls and in history. The number you dial stays unchanged.
+- Global search reopens the same contact or call when you select it again and clears conflicting filters. When a call ends, focus stays in the contact or history search so continued typing cannot start a call.
+- During a call, see which account you are using, whether your microphone is muted and who put the call on hold. Main controls stay within reach as you scroll. You can expand security details, and the keypad shows when tones are paused on hold.
+- Find a transfer destination by name or number, or pick a contact or monitored extension. Choose whether to consult first or transfer directly. Both calls appear during consultation, and a failed transfer keeps the destination available for editing.
+- Escape closes security details, transfer tools or the in-call keypad and preserves the adjacent contact search. Press ⌘F or Ctrl+F to search the visible contacts or call history.
+- Use the compact settings menu in narrow windows. Search recognizes more terms and Enter opens the first available match. Press ⌘S or Ctrl+S to save changes and Escape to return to a draft when asked to discard it.
+- The account list shows the default account and registration status. Expand advanced connection settings and monitored extensions as needed, or discard account edits directly. Saving a disabled account keeps it disabled.
+- Ruf shows when saved values are loading or unavailable and identifies which changes succeeded after a partial save. You can retry pending changes. Settings also explains when Ruf starts in the background and how to stay available after closing the window.
+- Preview which caller details will appear in notifications. If you hide caller details while turning on notifications, Ruf saves the privacy preference first. If that fails, notifications stay off.
+- During a call, you can still change contact display and history retention or delete completed calls. Shortening retention requires confirmation. You can change whether Ruf logs new calls once the call ends.
+- You can clear history even when the current filter returns no matches. Confirming removes all completed calls regardless of the filter.
+- Preview the selected ringtone for two seconds at the chosen volume on the selected output device. Incoming calls use your previous settings until you save.
+- Collapsing audio tests stops the running test. After a manual stop, Ruf shows confirmation or an error.
+- Diagnostics shows when the report was retrieved and keeps the last successful report available if a refresh fails. When copying, you can tell whether you received that report or a newly retrieved one.
+
 ## 0.2.0 · Preview
 
 - Play a short local tone when the last connected call has ended.

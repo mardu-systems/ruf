@@ -1,5 +1,25 @@
 # Was ist neu in Ruf?
 
+## 0.3.0 · Vorschau
+
+- Wähle unter „Allgemein“ zwischen „Kompakt“ und „Erweitert“. Im breiten Fenster stehen Kontakte oder Anrufverlauf neben dem Wählfeld und bleiben im Gespräch sichtbar. Ruf merkt sich die gewählte Startgröße auch dann, wenn du das Fenster von Hand anpasst.
+- Öffne Telefonlinks (tel:) unter macOS, Windows und Linux mit Ruf. Die Nummer erscheint zur Prüfung im Wählfeld. Während eines Gesprächs wartet sie dort bis zum Auflegen. Du startest den Anruf selbst.
+- Suche direkt im Wählfeld nach Namen oder Nummern. Ruf zeigt bis zu drei Vorschläge aus deinen freigegebenen Kontakten und berücksichtigt deine Favoriteneinstellung. Bei einem eindeutigen Namenstreffer übernimmt Enter die Nummer. Den Ziffernblock kannst du ausblenden.
+- Wähle unabhängig von der Sprache ein Land oder eine Region für den Abgleich nationaler und internationaler Rufnummern. Ruf erkennt so Kontakte beim Wählen, bei eingehenden Anrufen und im Verlauf. Die gewählte Nummer bleibt unverändert.
+- Die globale Suche öffnet denselben Kontakt oder Anruf auch bei erneuter Auswahl und setzt störende Filter zurück. Nach dem Auflegen bleibt der Fokus in der Kontakt- oder Verlaufssuche, damit weitere Eingaben keinen Anruf auslösen.
+- Im Gespräch siehst du, welches Konto du verwendest, ob das Mikrofon stumm ist und wer das Gespräch hält. Die wichtigsten Tasten bleiben beim Scrollen erreichbar. Du kannst die Sicherheitsdetails aufklappen. Die Gesprächstastatur zeigt an, wenn das Senden von Tönen während des Haltens pausiert.
+- Suche beim Vermitteln nach einem Namen oder einer Nummer oder wähle einen Kontakt oder eine überwachte Nebenstelle aus. Du entscheidest zwischen Rückfrage und direktem Vermitteln. Bei einer Rückfrage siehst du beide Gespräche, bei einem Fehler bleibt das Ziel zur Korrektur erhalten.
+- Escape schließt die Sicherheitsdetails, die Vermittlung oder die Gesprächstastatur und lässt die Kontaktsuche daneben unverändert. Mit ⌘F oder Strg+F durchsuchst du die aktuell sichtbaren Kontakte oder den Verlauf.
+- Die Einstellungen haben ein kompaktes Menü für schmale Fenster. Die Suche findet mehr Begriffe und öffnet mit Enter den ersten verfügbaren Treffer. Mit ⌘S oder Strg+S speicherst du Änderungen, mit Escape kehrst du bei einer Rückfrage zum Entwurf zurück.
+- Die Kontoliste zeigt Standardkonto und Anmeldestatus. Weitere Verbindungsangaben und überwachte Nebenstellen lassen sich aufklappen. Du kannst einen Kontoentwurf direkt verwerfen. Ein deaktiviertes Konto bleibt beim Speichern deaktiviert.
+- Ruf zeigt an, wenn gespeicherte Werte noch laden, nicht verfügbar sind oder nur ein Teil der Änderungen gespeichert wurde. Offene Änderungen kannst du erneut speichern. Die Einstellungen erklären auch, wann Ruf im Hintergrund startet und nach dem Schließen erreichbar bleibt.
+- Eine Vorschau zeigt, welche Anruferdetails in Mitteilungen erscheinen. Wenn du die Details ausblendest und gleichzeitig Mitteilungen aktivierst, speichert Ruf zuerst die Datenschutzeinstellung. Schlägt das fehl, bleiben die Mitteilungen aus.
+- Auch während eines Gesprächs kannst du die Kontaktanzeige und die Aufbewahrungsdauer ändern oder abgeschlossene Anrufe löschen. Eine kürzere Frist erfordert eine Bestätigung. Ob Ruf neue Anrufe im Verlauf speichert, änderst du nach Gesprächsende.
+- Du kannst den gesamten Verlauf auch bei leerem Filterergebnis löschen. Nach der Bestätigung entfernt Ruf alle abgeschlossenen Anrufe unabhängig vom Filter.
+- Teste den ausgewählten Klingelton zwei Sekunden lang mit der eingestellten Lautstärke auf dem gewünschten Ausgabegerät. Eingehende Anrufe verwenden bis zum Speichern die bisherigen Einstellungen.
+- Das Zuklappen der Audiotests beendet den laufenden Test. Nach einem manuellen Stopp zeigt Ruf den bestätigten Abschluss oder einen Fehler an.
+- Die Diagnose zeigt den Abrufzeitpunkt und behält bei einem fehlgeschlagenen Abruf den letzten erfolgreichen Bericht. Beim Kopieren erkennst du, ob du diesen Bericht oder einen neu abgerufenen erhältst.
+
 ## 0.2.0 · Vorschau
 
 - Spiele einen kurzen lokalen Auflegeton ab, sobald das letzte verbundene Gespräch beendet ist.

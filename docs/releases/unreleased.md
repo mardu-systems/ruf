@@ -1,9 +1,12 @@
 # Unreleased development changes
 
-These changes follow the published **v0.1.1 Developer Preview** of 11 November 2026. The workspace version is still 0.1.1; a newer source build can therefore
-show that version without matching the published installers. Record the source
-revision and build manifest when reporting results. No new release is announced
-by this document. The [0.1.1 notes](0.1.1.md) describe the original tagged assets.
+The workspace now targets **0.3.0 Developer Preview**. See the
+[0.3.0 notes](0.3.0.md) for changes since [v0.2.0](0.2.0.md) and the
+[English](../../CHANGELOG.md) and [German](../../CHANGELOG.de.md) changelogs.
+Record the source revision and build manifest when reporting results.
+
+The following background covers the earlier development cycle from
+[v0.1.1](0.1.1.md) to [v0.2.0](0.2.0.md).
 
 ## Calling and interface
 

@@ -7,7 +7,7 @@
 **A compact SIP softphone for macOS, Windows and Linux.**
 
 [![CI](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml)
-[![Version: 0.1.1 Developer Preview](https://img.shields.io/badge/Version-0.1.1%20Developer%20Preview-1d4ed8)](docs/releases/0.1.1.md)
+[![Source version 0.3.0 Developer Preview](https://img.shields.io/badge/Source-0.3.0%20Developer%20Preview-1d4ed8)](docs/releases/0.3.0.md)
 [![Target platforms: macOS, Windows and Linux](https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-64748b)](docs/platforms.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-15803d)](LICENSE)
 
@@ -20,11 +20,10 @@ manage multiple accounts, and keep contacts and recent calls in a clear interfac
 Mute, hold, the DTMF keypad and transfer controls stay within reach during a call.
 
 This is a Developer Preview for isolated test networks, not production use.
-The published [0.1.1 preview](https://github.com/mardu-systems/ruf/releases/tag/v0.1.1)
-contains macOS Apple Silicon and Windows x64 installers. The current development
-source adds Linux, Intel macOS, experimental Windows ARM64 and the changes below;
-those additions are not included in the published 0.1.1 installers.
-See [unreleased changes](docs/releases/unreleased.md) and the [tester guide](docs/testing-preview.md).
+The [0.3.0 development version](docs/releases/0.3.0.md) adds an expanded phone
+window, telephone links and regional number matching to the
+[0.2.0 preview](docs/releases/0.2.0.md). See the [tester guide](docs/testing-preview.md)
+for installation and testing instructions.
 
 ## UI demo
 
