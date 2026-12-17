@@ -39,6 +39,7 @@ export default async function localizationRegressions(
   }
   let preferences: AppPreferences = {
     language: "system",
+    phoneWindow: "compact",
     startHidden: true,
     showCallerInNotifications: true,
     contacts: {

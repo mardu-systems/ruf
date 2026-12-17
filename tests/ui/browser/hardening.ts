@@ -286,5 +286,77 @@ export default async function hardening(
       );
     },
   );
+  await page.setViewportSize({ width: 900, height: 648 });
+  for (const panel of ["contact", "history"]) {
+    await check(`ending a call preserves the ${panel} search`, async () => {
+      await page.goto(origin);
+      await number().waitFor();
+      await page.evaluate(() => window.__appStoreFixture.setCall("active"));
+      await page.locator(".call-panel").waitFor();
+      if (panel === "history")
+        await page.locator(".switcher button").last().click();
+      const search = page.locator(`.${panel}-search input`);
+      await search.fill("12");
+      await page.evaluate(() => {
+        const fixture = window.__appStoreFixture;
+        Object.assign(fixture.state, {
+          call: "idle",
+          calls: [],
+          callId: null,
+          callAccountId: null,
+          callConnectedAtMs: null,
+          caller: null,
+          callerContact: null,
+        });
+        fixture.emit();
+      });
+      await number().waitFor();
+      await page.keyboard.type("03");
+      await page.keyboard.press("Enter");
+      assert(
+        !(await page.evaluate(() =>
+          window.__appStoreFixture.commands.some((c) => c.command === "dial"),
+        )),
+        "Continuing a search after hangup triggered a call",
+      );
+      assert(
+        (await search.inputValue()) === "1203" &&
+          (await number().inputValue()) === "" &&
+          (await search.evaluate((el) => el === document.activeElement)),
+        "The dialer stole focus or digits from the search",
+      );
+    });
+  }
+  await check("Escape closes only the active call tool", async () => {
+    await page.goto(origin);
+    const search = page.locator(".contact-search input");
+    await search.fill("Ben");
+    await page.evaluate(() => window.__appStoreFixture.setCall("active"));
+    await page
+      .getByRole("button", {
+        name: en ? "Transfer …" : "Vermitteln …",
+        exact: true,
+      })
+      .click();
+    await page.locator("#transfer-target").press("Escape");
+    await page.locator("#transfer-target").waitFor({ state: "hidden" });
+    assert(
+      (await search.inputValue()) === "Ben",
+      "Closing transfer cleared contacts",
+    );
+    await page.locator(".tone-toggle").click();
+    await page.locator("#ruf-tones").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator("#ruf-tones").waitFor({ state: "hidden" });
+    assert(
+      (await search.inputValue()) === "Ben",
+      "Closing tones cleared contacts",
+    );
+    await search.press("Escape");
+    assert(
+      (await search.inputValue()) === "",
+      "Escape no longer clears contact search",
+    );
+  });
   return { passed: failures.length === 0, failures };
 }

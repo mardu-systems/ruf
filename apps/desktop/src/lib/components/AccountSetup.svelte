@@ -15,6 +15,8 @@
     existing,
     removed = false,
     embedded = false,
+    draft = false,
+    revert,
     busy,
     disabled,
     onconfigure,
@@ -26,6 +28,8 @@
     existing: AccountSnapshot | null;
     removed?: boolean;
     embedded?: boolean;
+    draft?: boolean;
+    revert?: () => void;
     busy: boolean;
     disabled: boolean;
     onconfigure: (account: AccountConfig, name: string) => Promise<void>;
@@ -81,7 +85,8 @@
       : (Object.keys(errors) as AccountField[])[0];
     if (first) {
       await tick();
-      const control = form.elements.namedItem(first) as
+      const control = (form.elements.namedItem(first) ??
+        form.querySelector("#" + first)) as
         HTMLInputElement | HTMLSelectElement | null;
       const details = control?.closest("details");
       if (details) details.open = true;
@@ -129,8 +134,9 @@
       class:connected={existing.registration === "registered"}
       class:failed={existing.registration === "failed"}
       role="status"
-      ><span class="status-dot" aria-hidden="true"></span>{$text(status)}</span
-    >{/if}
+    >
+      <span class="status-dot" aria-hidden="true"></span>{$text(status)}
+    </span>{/if}
 </div>
 {#if existing?.lastError}<p class="settings-feedback error" role="status">
     {$text(errorMessage(existing.lastError))}
@@ -139,14 +145,16 @@
     class="secondary-button"
     type="button"
     disabled={disabled || busy || removed || existing?.removing}
-    onclick={onreconnect}>{$t("settings.reconnect")}</button
-  >{/if}
+    onclick={onreconnect}
+  >
+    {$t("settings.reconnect")}
+  </button>{/if}
 
 <form bind:this={form} onsubmit={submit} novalidate>
   <fieldset disabled={disabled || busy || removed || existing?.removing}>
-    <svelte:element this={embedded ? "h3" : "h2"} class="settings-group"
-      >{$t("settings.account_information")}</svelte:element
-    >
+    <svelte:element this={embedded ? "h3" : "h2"} class="settings-group">
+      {$t("settings.account_information")}
+    </svelte:element>
     <div class="setting-row">
       <div class="setting-description">
         <label for="name">{$t("settings.account_name")}</label>
@@ -251,9 +259,9 @@
           </p>{/if}
       </div>
     </div>
-    <svelte:element this={embedded ? "h3" : "h2"} class="settings-group"
-      >{$t("settings.connection_security")}</svelte:element
-    >
+    <svelte:element this={embedded ? "h3" : "h2"} class="settings-group">
+      {$t("settings.connection_security")}
+    </svelte:element>
     <div class="setting-row">
       <div class="setting-description">
         <label for="transport">{$t("settings.sip_transport")}</label>
@@ -267,9 +275,11 @@
           name="transport"
           bind:value={account.transport}
           aria-describedby="transport-help"
-          ><option value="udp">UDP</option><option value="tcp">TCP</option
-          ><option value="tls">TLS</option></select
         >
+          <option value="udp">UDP</option><option value="tcp">
+            TCP
+          </option><option value="tls">TLS</option>
+        </select>
       </div>
     </div>
     <div class="setting-row">
@@ -288,10 +298,13 @@
           aria-describedby={errors.mediaSecurity
             ? "media-security-error"
             : "media-security-help"}
-          ><option value="disabled">{$t("settings.disabled")}</option><option
-            value="required">{$t("settings.srtp_required")}</option
-          ></select
-        >{#if errors.mediaSecurity}<p
+        >
+          <option value="disabled">{$t("settings.disabled")}</option><option
+            value="required"
+          >
+            {$t("settings.srtp_required")}
+          </option>
+        </select>{#if errors.mediaSecurity}<p
             id="media-security-error"
             class="field-error"
           >
@@ -368,81 +381,102 @@
         </div>
       </div>
     </details>
-    <svelte:element this={embedded ? "h3" : "h2"} class="settings-group"
-      >{$t("settings.blf_title")}</svelte:element
-    >
-    <p id="blf-help" class="settings-trust-note">{$t("settings.blf_help")}</p>
-    {#each account.monitoredExtensions ?? [] as target, index}
-      <div class="setting-row blf-editor-row">
-        <div class="setting-control">
-          <label for={`blf-extension-${index}`}>
-            {$t("settings.blf_extension", { index: index + 1 })}
-          </label>
-          <input
-            id={`blf-extension-${index}`}
-            name={index === 0 ? "monitoredExtensions" : `blfExtension${index}`}
-            bind:value={target.extension}
-            inputmode="numeric"
-            maxlength="32"
-            autocomplete="off"
-            spellcheck="false"
-            aria-invalid={!!errors.monitoredExtensions}
-            aria-describedby={errors.monitoredExtensions
-              ? "blf-error"
-              : "blf-help"}
-          />
+    <details class="extension-editor">
+      <summary>
+        {$t("settings.blf_title")} · {account.monitoredExtensions?.length ?? 0}
+      </summary>
+      <p id="blf-help" class="settings-trust-note">{$t("settings.blf_help")}</p>
+      {#each account.monitoredExtensions ?? [] as target, index}
+        <div class="setting-row blf-editor-row">
+          <div class="setting-control">
+            <label for={`blf-extension-${index}`}>
+              {$t("settings.blf_extension", { index: index + 1 })}
+            </label>
+            <input
+              id={`blf-extension-${index}`}
+              name={index === 0
+                ? "monitoredExtensions"
+                : `blfExtension${index}`}
+              bind:value={target.extension}
+              inputmode="numeric"
+              maxlength="32"
+              autocomplete="off"
+              spellcheck="false"
+              aria-invalid={!!errors.monitoredExtensions}
+              aria-describedby={errors.monitoredExtensions
+                ? "blf-error"
+                : "blf-help"}
+            />
+          </div>
+          <div class="setting-control">
+            <label for={`blf-name-${index}`}>
+              {$t("settings.blf_name", { index: index + 1 })}
+            </label>
+            <input
+              id={`blf-name-${index}`}
+              bind:value={target.name}
+              autocomplete="off"
+              spellcheck="false"
+              aria-invalid={!!errors.monitoredExtensions}
+              aria-describedby={errors.monitoredExtensions
+                ? "blf-error"
+                : "blf-help"}
+            />
+          </div>
+          <button
+            class="text-button"
+            type="button"
+            aria-label={$t("settings.blf_remove", { index: index + 1 })}
+            onclick={() => removeExtension(index)}
+          >
+            {$t("settings.blf_remove_short")}
+          </button>
         </div>
-        <div class="setting-control">
-          <label for={`blf-name-${index}`}>
-            {$t("settings.blf_name", { index: index + 1 })}
-          </label>
-          <input
-            id={`blf-name-${index}`}
-            bind:value={target.name}
-            autocomplete="off"
-            spellcheck="false"
-            aria-invalid={!!errors.monitoredExtensions}
-            aria-describedby={errors.monitoredExtensions
-              ? "blf-error"
-              : "blf-help"}
-          />
-        </div>
-        <button
-          class="text-button"
-          type="button"
-          aria-label={$t("settings.blf_remove", { index: index + 1 })}
-          onclick={() => removeExtension(index)}
-          >{$t("settings.blf_remove_short")}</button
+      {/each}
+      {#if errors.monitoredExtensions}<p
+          id="blf-error"
+          class="field-error"
+          role="alert"
         >
-      </div>
-    {/each}
-    {#if errors.monitoredExtensions}<p
-        id="blf-error"
-        class="field-error"
-        role="alert"
+          {$text(errors.monitoredExtensions)}
+        </p>{/if}
+      <button
+        id="monitored-extensions"
+        class="secondary-button blf-add"
+        type="button"
+        disabled={(account.monitoredExtensions?.length ?? 0) >= 32}
+        onclick={addExtension}
       >
-        {$text(errors.monitoredExtensions)}
-      </p>{/if}
-    <button
-      id="monitored-extensions"
-      class="secondary-button blf-add"
-      type="button"
-      disabled={(account.monitoredExtensions?.length ?? 0) >= 32}
-      onclick={addExtension}>{$t("settings.blf_add")}</button
-    >
+        {$t("settings.blf_add")}
+      </button>
+    </details>
     <div class="settings-form-actions settings-save-bar">
-      <p>{$t("settings.apply_on_save")}</p>
-      <button class="primary-button" type="submit"
-        >{removed
-          ? $t("settings.account_removed")
-          : busy
-            ? $t("settings.saving")
-            : existing?.enabled === false
-              ? $t("settings.save_account_only")
-              : existing
-                ? $t("settings.save_connect")
-                : $t("settings.add_account")}</button
-      >
+      <p role="status">{draft ? $t("settings.unsaved_changes") : ""}</p>
+      <div class="settings-actions">
+        {#if embedded}<button
+            class="text-button"
+            type="button"
+            disabled={!draft}
+            onclick={() => {
+              errors = {};
+              nameError = "";
+              revert?.();
+            }}
+          >
+            {$t("settings.discard")}
+          </button>{/if}
+        <button class="primary-button" type="submit">
+          {removed
+            ? $t("settings.account_removed")
+            : busy
+              ? $t("settings.saving")
+              : existing?.enabled === false
+                ? $t("settings.save_account_only")
+                : existing
+                  ? $t("settings.save_connect")
+                  : $t("settings.add_account")}
+        </button>
+      </div>
     </div>
   </fieldset>
 </form>
@@ -455,22 +489,26 @@
           class="secondary-button"
           type="button"
           onclick={() => (confirmRemove = false)}
-          >{$t("settings.cancel")}</button
-        ><button
+        >
+          {$t("settings.cancel")}
+        </button><button
           class="danger-button"
           type="button"
           disabled={disabled || busy || existing.removing}
           aria-describedby="remove-question"
-          onclick={onremove}>{$t("settings.remove_account")}</button
+          onclick={onremove}
         >
+          {$t("settings.remove_account")}
+        </button>
       </div>
     {:else}<button
         class="text-button remove-link"
         type="button"
         disabled={disabled || busy || existing.removing}
         onclick={() => (confirmRemove = true)}
-        >{$t("settings.remove_account_action")}</button
-      >{/if}
+      >
+        {$t("settings.remove_account_action")}
+      </button>{/if}
   </div>{/if}
 
 <style>

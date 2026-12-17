@@ -155,6 +155,7 @@ export default async function dialerIdentity(
         if (command === "get_preferences")
           return {
             language: "system",
+            phoneWindow: "compact",
             startHidden: true,
             showCallerInNotifications: true,
             contacts: {
@@ -260,6 +261,26 @@ export default async function dialerIdentity(
   await page.setViewportSize({ width: 340, height: 500 });
   await page.goto(`${origin}/?identity-flow=1`);
   const input = page.getByRole("textbox", { name: "Nummer oder Nebenstelle" });
+  await input.fill("Mara");
+  await page.getByRole("button", { name: /Mara Muster/ }).click();
+  assert(
+    (await input.inputValue()) === "+493055501234",
+    "Name search must fill the selected destination",
+  );
+  await input.fill("Muster");
+  await input.press("Enter");
+  assert(
+    (await input.inputValue()) === "+493055501234",
+    "Enter on one name match must fill the selected destination",
+  );
+  const toggle = page.getByRole("button", {
+    name: "Wähltastatur",
+    exact: true,
+  });
+  await toggle.click();
+  assert(!(await page.locator("#ruf-pad").isVisible()), "Cannot hide keypad");
+  await toggle.click();
+  assert(await page.locator("#ruf-pad").isVisible(), "Cannot restore keypad");
   await input.fill("49 30 5550 1234");
   await input.press("Home");
   await page.getByRole("button", { name: "Plus einfügen" }).click();
@@ -269,6 +290,12 @@ export default async function dialerIdentity(
   );
   await input.fill("030 5550 1234");
   await page.getByRole("button", { name: /Mara Muster/ }).waitFor();
+  assert(
+    await page
+      .locator(".dial-suggestions span")
+      .evaluate((el) => el.clientWidth >= el.scrollWidth),
+    "A single suggestion must use the available width for its number",
+  );
   assert(
     (await page.evaluate(
       () =>

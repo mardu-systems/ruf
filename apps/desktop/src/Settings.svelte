@@ -52,12 +52,25 @@
   import DataSettings from "./lib/components/DataSettings.svelte";
   import AudioDiagnostics from "./lib/components/AudioDiagnostics.svelte";
   import { settingsSections, searchSettings } from "./lib/settings-navigation";
+  import { isMac } from "./lib/shortcuts";
   import Icon from "./lib/components/Icon.svelte";
   import { defaultNumberRegion } from "./lib/contacts";
 
   type Section = SettingsSection;
   let section = $state<Section>("accounts");
   let query = $state("");
+  let menu = $state(false);
+  let audioChecksOpen = $state(false);
+  let menuButton: HTMLButtonElement;
+  let searchInput: HTMLInputElement;
+  function clearSearch() {
+    query = "";
+    searchInput.focus();
+  }
+  function focusSearch() {
+    menu = !!menuButton.offsetWidth;
+    void tick().then(() => searchInput.focus());
+  }
   let snapshot = $state<EngineSnapshot | null>(null);
   let info = $state<AppInfo | null>(null);
   let loading = $state(true);
@@ -66,6 +79,9 @@
   let error = $state<MessageValue | null>(null);
   let audioError = $state<MessageValue | null>(null);
   let feedback = $state<MessageValue>("");
+  $effect(() => {
+    if (dirty) feedback = "";
+  });
   let partialSave = $state<MessageValue | null>(null);
   let settingsScroll: HTMLDivElement;
   let editedId = $state<number | null>(null);
@@ -94,6 +110,7 @@
   const soundDirty = $derived(JSON.stringify(sound) !== soundBaseline);
   const defaultPreferences = (): AppPreferences => ({
     language: "system",
+    phoneWindow: "compact",
     startHidden: true,
     showCallerInNotifications: true,
     contacts: {
@@ -215,6 +232,14 @@
         searchResults.some((result) => result.section === s.id),
     ),
   );
+  const navSections = $derived(
+    visibleSections.filter(
+      (item) =>
+        item.id !== "accounts" &&
+        (!needle ||
+          $text(item.label).toLocaleLowerCase($locale).includes(needle)),
+    ),
+  );
   const visibleAccounts = $derived(
     accounts.filter(
       (a) =>
@@ -222,7 +247,7 @@
         `${a.name} ${a.username} ${a.registrar}`
           .toLocaleLowerCase($locale)
           .includes(needle) ||
-        visibleSections.some((s) => s.id === "accounts"),
+        $t("settings.sip_accounts").toLocaleLowerCase($locale).includes(needle),
     ),
   );
 
@@ -264,6 +289,7 @@
     id: number | null = editedId,
     target?: string,
   ) {
+    menu = false;
     if (busy) {
       if (readOnlySections.includes(next) && next !== activeSection) {
         helpOverlay = next;
@@ -276,7 +302,11 @@
       settingsScroll.scrollTop = 0;
       return;
     }
-    if (next === section && id === editedId && !target && !helpOverlay) return;
+    if (next === section && id === editedId && !target && !helpOverlay) {
+      query = "";
+      pendingNavigation = null;
+      return;
+    }
     if (dirty && next !== section) {
       showDiscard({ kind: "navigate", section: next, id, target });
       return;
@@ -300,7 +330,8 @@
     void tick().then(() => {
       if (editedControl?.isConnected && !editedControl.disabled)
         editedControl.focus();
-      else document.getElementById("settings-search")?.focus();
+      else if (menuButton.offsetWidth) menuButton.focus();
+      else searchInput.focus();
     });
   }
   async function stopOwnedPreview() {
@@ -357,14 +388,27 @@
     if (leaving && ["general", "notifications", "contacts"].includes(section))
       discardPreferences();
     if (leaving) account.password = "";
+    if (leaving) {
+      feedback = "";
+      if (section === "accounts") edit(editedId);
+    }
+    menu = false;
     section = next;
+    if (!target && menuButton.offsetWidth)
+      void tick().then(() => menuButton.focus());
     if (resetScroll) settingsScroll.scrollTop = 0;
     if (next === "accounts" && (id !== editedId || !accountDirty)) edit(id);
     pendingNavigation = null;
     if (target) {
       query = "";
       void tick().then(() => {
-        const el = document.getElementById(target);
+        let el = document.getElementById(target);
+        if (target === "phone-window")
+          el =
+            settingsScroll.querySelector("input[name=window-mode]:checked") ??
+            el;
+        if (target === "start-hidden" && !autostartEnabled)
+          el = document.getElementById("autostart-enabled");
         for (
           let ancestor = el?.parentElement;
           ancestor;
@@ -458,7 +502,7 @@
     const unlisteners: UnlistenFn[] = [];
     if (isTauri())
       void listen("settings-find-requested", () => {
-        if (mounted) document.getElementById("settings-search")?.focus();
+        if (mounted) focusSearch();
       })
         .then(retain)
         .catch(() => {});
@@ -818,23 +862,78 @@
     }
   }
   function keyboard(event: KeyboardEvent) {
+    if (
+      event.isComposing ||
+      event.defaultPrevented ||
+      event.altKey ||
+      event.shiftKey
+    )
+      return;
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (dirty && !pendingNavigation)
+        settingsScroll
+          .querySelector<HTMLButtonElement>(
+            ".settings-save-bar .primary-button",
+          )
+          ?.click();
+      return;
+    }
+    if (event.key === "Enter" && event.target === searchInput && needle) {
+      event.preventDefault();
+      document
+        .querySelector<HTMLButtonElement>(
+          ".settings-sidebar nav button:not(:disabled)",
+        )
+        ?.click();
+      return;
+    }
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f") {
       event.preventDefault();
-      document.getElementById("settings-search")?.focus();
+      focusSearch();
     }
     if (event.key === "Escape") {
       if (pendingNavigation) continueEditing();
-      else if (query) query = "";
+      else if (query) clearSearch();
+      else if (menu && menuButton.offsetWidth) {
+        menu = false;
+        menuButton.focus();
+      }
     }
   }
 </script>
 
 <svelte:window onkeydown={keyboard} />
-<div class="settings-shell">
-  <aside class="settings-sidebar" aria-label={$t("settings.navigation")}>
-    <div class="settings-search">
+<div
+  class="settings-shell"
+  class:menu-open={menu}
+  class:question={!!pendingNavigation}
+  data-section={activeSection}
+>
+  <button
+    type="button"
+    class="section-menu"
+    bind:this={menuButton}
+    aria-expanded={menu}
+    aria-controls="prefs-menu"
+    onclick={() => (menu = !menu)}
+  >
+    <Icon name="menu" size={17} />{$text(
+      sections.find((s) => s.id === activeSection)?.label,
+    )}
+    <Icon name="chevronDown" size={14} />
+  </button>
+  <aside
+    id="prefs-menu"
+    class="settings-sidebar"
+    aria-label={$t("settings.navigation")}
+  >
+    <search class="settings-search">
       <Icon name="search" size={15} /><input
         id="settings-search"
+        bind:this={searchInput}
+        autocapitalize="none"
+        autocorrect="off"
         aria-label={$t("settings.search_accounts_sections")}
         bind:value={query}
         placeholder={$t("settings.search_placeholder")}
@@ -844,9 +943,18 @@
           class="icon-button"
           type="button"
           aria-label={$t("settings.clear_search")}
-          onclick={() => (query = "")}><Icon name="close" size={13} /></button
-        >{/if}
-    </div>
+          onclick={clearSearch}
+        >
+          <Icon name="close" size={13} />
+        </button>{/if}
+      {#if !query}<kbd aria-hidden="true">
+          {isMac() ? "⌘F" : $t("settings.find_shortcut")}
+        </kbd>{/if}
+    </search>
+    {#if needle}<span class="sr-only" role="status">
+        {searchResults.length + visibleAccounts.length + navSections.length}
+        {$t("settings.results")}
+      </span>{/if}
     {#if query.trim() && searchResults.length}<nav
         class="settings-results"
         aria-label={$t("settings.search_results")}
@@ -855,30 +963,38 @@
             type="button"
             disabled={busy && !readOnlySections.includes(result.section)}
             onclick={() => navigate(result.section, editedId, result.target)}
-            ><span>{result.label}</span><small
-              >{$text(
-                sections.find((s) => s.id === result.section)?.label,
-              )}</small
-            ></button
-          >{/each}
+          >
+            <span>{result.label}</span><small>
+              {$text(sections.find((s) => s.id === result.section)?.label)}
+            </small>
+          </button>{/each}
       </nav>{/if}
     <nav class="settings-navigation" aria-label={$t("settings.sections")}>
-      {#each visibleSections as item}<button
+      {#each navSections as item}
+        {#if !needle && item.id === "diagnostics"}<hr />{/if}<button
           type="button"
           class:current={activeSection === item.id}
           aria-current={activeSection === item.id ? "page" : undefined}
           disabled={busy && !readOnlySections.includes(item.id)}
           onclick={() => navigate(item.id)}
-          ><Icon name={item.icon} size={16} /><span>{$text(item.label)}</span
-          >{#if item.id === "accounts" && snapshot}<span class="nav-count"
-              >{accounts.length}</span
-            >{/if}</button
-        >{/each}
+        >
+          <Icon name={item.icon} size={16} /><span>{$text(item.label)}</span>
+        </button>{/each}
     </nav>
-    {#if visibleAccounts.length || visibleSections.some((s) => s.id === "accounts")}<div
-        class="accounts-heading"
-      >
-        <h2>{$t("settings.your_accounts")}</h2>
+    {#if visibleAccounts.length || !needle || $t("settings.sip_accounts")
+        .toLocaleLowerCase($locale)
+        .includes(needle)}<div class="accounts-heading">
+        <h2>
+          <button
+            class="accounts-link"
+            aria-current={activeSection === "accounts" ? "page" : undefined}
+            type="button"
+            disabled={busy}
+            onclick={() => navigate("accounts")}
+          >
+            {$t("settings.sip_accounts")} <span>{accounts.length}</span>
+          </button>
+        </h2>
         <button
           class="icon-button"
           type="button"
@@ -888,8 +1004,9 @@
             : $t("settings.add_account")}
           disabled={busy || disabled || accounts.length >= 8}
           onclick={() => navigate("accounts", null, "name")}
-          ><Icon name="plus" size={16} /></button
         >
+          <Icon name="plus" size={16} />
+        </button>
       </div>
       <nav class="accounts-list" aria-label={$t("settings.sip_accounts")}>
         {#each visibleAccounts as item}<button
@@ -900,24 +1017,32 @@
               ? "page"
               : undefined}
             onclick={() => navigate("accounts", item.id, "name")}
-            ><span class="account-list-name"
-              ><span
+          >
+            <span class="account-list-name">
+              <span
                 class="status-dot"
                 class:connected={item.registration === "registered"}
                 class:failed={item.registration === "failed"}
                 aria-hidden="true"
-              ></span><span>{item.name}</span></span
-            ><small>{item.username}@{item.registrar}</small><span
-              class="sr-only"
-              >{item.enabled === false
+              ></span><span>
+                {item.name}
+              </span>{#if item.id === snapshot?.selectedAccountId}<small
+                  class="standard"
+                >
+                  {$t("settings.default_short")}
+                </small>{/if}
+            </span><small>{item.username}@{item.registrar}</small><span
+              class="registration"
+            >
+              {item.enabled === false
                 ? $t("settings.disabled")
                 : item.registration === "registered"
                   ? $t("settings.registered")
                   : item.registration === "failed"
                     ? $t("settings.registration_failed")
-                    : $t("settings.not_registered")}</span
-            ></button
-          >{/each}
+                    : $t("settings.not_registered")}
+            </span>
+          </button>{/each}
         {#if snapshot && !accounts.length}<p class="accounts-empty">
             {$t("settings.no_accounts")}<br />{$t("settings.first_account")}
           </p>{/if}
@@ -929,17 +1054,12 @@
         {$t("settings.no_search_results", { query })}
       </p>{/if}
     <div class="settings-sidebar-footer">
-      <span>Ruf</span><span
-        >{info ? `v${info.version}` : $t("settings.title")}</span
-      >
+      <span>Ruf</span><span>
+        {info ? `v${info.version}` : $t("settings.title")}
+      </span>
     </div>
   </aside>
   <main class="settings-main">
-    <div class="settings-breadcrumb">
-      {$t("settings.title")}<span aria-hidden="true">/</span><span
-        >{$text(sections.find((s) => s.id === activeSection)?.label)}</span
-      >
-    </div>
     <div
       class="settings-scroll"
       bind:this={settingsScroll}
@@ -954,6 +1074,7 @@
     >
       {#if activeSection === "general"}
         <GeneralSettings
+          bind:windowMode={preferenceDraft.phoneWindow}
           bind:autostart={autostartEnabled}
           bind:startHidden={preferenceDraft.startHidden}
           bind:language={preferenceDraft.language}
@@ -1000,9 +1121,9 @@
       {:else if activeSection === "diagnostics"}
         <DiagnosticsSettings />
         <details class="settings-lab sound-developer">
-          <summary id="developer-audio"
-            >{$t("settings.developer_audio")}</summary
-          >
+          <summary id="developer-audio">
+            {$t("settings.developer_audio")}
+          </summary>
           <div class="setting-row">
             <div class="setting-description">
               <label for="audio-mode">{$t("settings.audio_source")}</label>
@@ -1017,12 +1138,13 @@
                 id="audio-mode"
                 bind:value={account.audioMode}
                 disabled={!!snapshot?.audioMode || busy || loading}
-                ><option value="system"
-                  >{$t("settings.microphone_speaker")}</option
-                ><option value="testTone"
-                  >{$t("settings.developer_tone")}</option
-                ></select
               >
+                <option value="system">
+                  {$t("settings.microphone_speaker")}
+                </option><option value="testTone">
+                  {$t("settings.developer_tone")}
+                </option>
+              </select>
             </div>
           </div>
           <p>
@@ -1030,48 +1152,48 @@
           </p>
         </details>
       {:else if activeSection === "accounts"}
-        <div class="settings-title">
-          <div>
-            <h1>{$t("settings.sip_accounts")}</h1>
-          </div>
+        <div class="account-toolbar">
+          <h1>{$t("settings.sip_accounts")}</h1>
+          {#if existing}
+            <div class="settings-actions">
+              <button
+                type="button"
+                class="text-button"
+                disabled={busy ||
+                  accountDirty ||
+                  !callIdle ||
+                  existing.removing ||
+                  snapshot?.selectedAccountId === existing.id}
+                aria-label={$t("settings.make_default_named", {
+                  name: existing.name,
+                })}
+                onclick={() => void chooseAccount(existing.id)}
+              >
+                {$t("settings.make_default")}
+              </button><button
+                type="button"
+                class="secondary-button"
+                disabled={busy ||
+                  accountDirty ||
+                  !callIdle ||
+                  existing.removing ||
+                  existing.enabledChanging}
+                aria-label={$t(
+                  existing.enabled === false
+                    ? "settings.enable_named"
+                    : "settings.disable_named",
+                  { name: existing.name },
+                )}
+                onclick={() =>
+                  void toggleAccount(existing.id, existing.enabled === false)}
+              >
+                {existing.enabled === false
+                  ? $t("settings.enable")
+                  : $t("settings.disable")}
+              </button>
+            </div>
+          {/if}
         </div>
-        {#if existing}
-          <div class="settings-actions">
-            <button
-              type="button"
-              class="text-button"
-              disabled={busy ||
-                accountDirty ||
-                !callIdle ||
-                existing.removing ||
-                snapshot?.selectedAccountId === existing.id}
-              aria-label={$t("settings.make_default_named", {
-                name: existing.name,
-              })}
-              onclick={() => void chooseAccount(existing.id)}
-              >{$t("settings.make_default")}</button
-            ><button
-              type="button"
-              class="secondary-button"
-              disabled={busy ||
-                accountDirty ||
-                !callIdle ||
-                existing.removing ||
-                existing.enabledChanging}
-              aria-label={$t(
-                existing.enabled === false
-                  ? "settings.enable_named"
-                  : "settings.disable_named",
-                { name: existing.name },
-              )}
-              onclick={() =>
-                void toggleAccount(existing.id, existing.enabled === false)}
-              >{existing.enabled === false
-                ? $t("settings.enable")
-                : $t("settings.disable")}</button
-            >
-          </div>
-        {/if}
         {#if removedDraft}<div class="settings-feedback error" role="alert">
             <p>
               {$t("settings.removed_draft")}
@@ -1080,11 +1202,14 @@
               class="text-button"
               type="button"
               onclick={() => navigate("accounts", accounts[0]?.id ?? null)}
-              >{$t("settings.choose_other_account")}</button
             >
+              {$t("settings.choose_other_account")}
+            </button>
           </div>{/if}
         {#key editedId}<AccountSetup
             embedded
+            draft={accountDirty}
+            revert={() => edit(editedId)}
             bind:account
             bind:name
             {existing}
@@ -1133,11 +1258,14 @@
             void soundOperation(stopRingtonePreview, false);
           }}
         />
-        <AudioDiagnostics
-          {sound}
-          disabled={disabled || busy}
-          onprivacy={() => navigate("privacy")}
-        />
+        <details class="audio-checks" bind:open={audioChecksOpen}>
+          <summary id="audio-tests">{$t("settings.audio_tests")}</summary>
+          {#if audioChecksOpen}<AudioDiagnostics
+              {sound}
+              disabled={disabled || busy}
+              onprivacy={() => navigate("privacy")}
+            />{/if}
+        </details>
       {:else}
         <AboutPanel {info} />
       {/if}
@@ -1182,8 +1310,10 @@
               onclick={() => {
                 void refresh();
                 void loadPreferences();
-              }}>{$t("settings.reload_status")}</button
-            >{/if}
+              }}
+            >
+              {$t("settings.reload_status")}
+            </button>{/if}
         </div>{/if}
       {#if preferencesError && ["general", "notifications", "contacts"].includes(activeSection)}
         <div class="settings-feedback error" role="alert">
@@ -1193,8 +1323,9 @@
             class="text-button"
             disabled={preferencesLoading}
             onclick={() => void loadPreferences()}
-            >{$t("settings.reload_settings")}</button
           >
+            {$t("settings.reload_settings")}
+          </button>
         </div>
       {/if}
       {#if !callIdle && (section === "accounts" || section === "audio")}<p
@@ -1215,13 +1346,17 @@
               class="secondary-button"
               type="button"
               bind:this={keepEditing}
-              onclick={continueEditing}>{$t("settings.keep_editing")}</button
-            ><button
+              onclick={continueEditing}
+            >
+              {$t("settings.keep_editing")}
+            </button><button
               class="secondary-button"
               type="button"
               disabled={busy}
-              onclick={discardChanges}>{$t("settings.discard_changes")}</button
+              onclick={discardChanges}
             >
+              {$t("settings.discard_changes")}
+            </button>
           </div>
         </div>{/if}
       {#if feedback && !dirty}<p class="settings-feedback" role="status">

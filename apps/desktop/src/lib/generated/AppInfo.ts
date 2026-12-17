@@ -22,6 +22,10 @@ media: MediaProtection, };
 
 export type AppPreferences = {
 /**
+ * Legacy preferences default to the compact phone.
+ */
+phoneWindow: PhoneWindowMode,
+/**
  * Hide the phone window on login launches only; manual launches remain visible.
  */
 startHidden: boolean,
@@ -41,6 +45,8 @@ contacts: ContactsPreferences,
  * Local call-history collection and retention.
  */
 history: HistoryPreferences, };
+
+export type PhoneWindowMode = "compact" | "wide";
 
 export type LanguagePreference = "system" | "de" | "en";
 

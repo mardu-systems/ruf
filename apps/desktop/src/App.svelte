@@ -73,7 +73,6 @@
   let historyEntryFocusId = $state<string | null>(null);
   function openSearchView(next: "contacts" | "history", query: string) {
     clearHistoryScope();
-    contactFocusId = null;
     selectView(next);
     searchQuery = query;
     ++searchFocusRequest;
@@ -83,6 +82,7 @@
     historyEntryFocusId = entry.id;
   }
   let callPanel = $state<{
+    chooseTarget: (number: string) => void;
     availableActions: () => Record<CallAction, boolean>;
     runAction: (action: CallAction) => void;
   }>();
@@ -139,7 +139,7 @@
         searchOpen = true;
         break;
       case "settings":
-        await showSettings();
+        await showSettings("general");
         break;
       case "dialer":
       case "contacts":
@@ -153,7 +153,8 @@
         await focusNumberInput();
         break;
       case "find": {
-        if (view === "start" || view === "dialer") selectView("contacts");
+        if (view === "start" || view === "dialer")
+          selectView(wide ? directory : "contacts");
         searchQuery = null;
         historyEntryFocusId = null;
         ++searchFocusRequest;
@@ -172,7 +173,11 @@
 
   type View = "dialer" | "contacts" | "history" | "start";
   let view = $state<View>("dialer");
-  let contactFocusId = $state<string | null>(null);
+  let directory = $state<"contacts" | "history">("contacts");
+  let windowWidth = $state(0);
+  const wide = $derived(windowWidth >= 660);
+  let phoneContent: HTMLDivElement;
+  let contactFocusRequest = $state.raw<{ id: string } | null>(null);
   let historyContactId: string | null = null;
   let historyScopeRequest = 0;
   let historyScope = $state<{ name: string; numbers: string[] } | null>(null);
@@ -186,8 +191,9 @@
     selectView("history");
   }
   function showHistoryContact(contact: ContactReference) {
-    contactFocusId = contact.id;
     selectView("contacts");
+    // Each selection is a new request, even when the contact is unchanged.
+    contactFocusRequest = { id: contact.id };
   }
   async function returnCall(id: string) {
     if (
@@ -449,9 +455,12 @@
   }
   function selectView(next: View) {
     searchQuery = null;
+    contactFocusRequest = null;
     historyEntryFocusId = null;
     navigated = true;
     if (view === "start" && next !== "start") markIntroduction();
+    if (next === "contacts" || next === "history") directory = next;
+    else phoneContent?.scrollTo(0, 0);
     view = next;
   }
   async function focusNumberInput() {
@@ -481,6 +490,7 @@
     )
       error = errorMessage(next.lastError);
     lastNativeError = nextError;
+    if (next.callId !== snapshot?.callId) phoneContent?.scrollTo(0, 0);
     snapshot =
       dialContacts?.permission === "authorized"
         ? next
@@ -835,15 +845,22 @@
     onclose={() => (searchOpen = false)}
   />{/if}
 
-<div class="softphone" aria-label={$t("app.softphone")}>
+<div
+  class="softphone"
+  bind:clientWidth={windowWidth}
+  class:wide
+  aria-label={$t("app.softphone")}
+>
   <header class="app-header">
     <div class="app-brand">
       <img src="/ruf.svg" alt="" width="32" height="32" />
       <div class="identity">
         {#if (snapshot?.accounts.length ?? 0) > 1}<label
             class="sr-only"
-            for="outgoing-account">{$t("app.outgoing_account")}</label
-          ><select
+            for="outgoing-account"
+          >
+            {$t("app.outgoing_account")}
+          </label><select
             class="account-picker"
             id="outgoing-account"
             value={snapshot?.selectedAccountId ?? ""}
@@ -855,20 +872,26 @@
               );
               void perform(() => selectAccount(id));
             }}
-            >{#each snapshot?.accounts ?? [] as item}<option
+          >
+            {#each snapshot?.accounts ?? [] as item}<option
                 value={item.id}
-                disabled={item.removing}>{item.name}</option
-              >{/each}</select
-          >{:else}<span class="app-name">{accountName}</span>{/if}<span
+                disabled={item.removing}
+              >
+                {item.name}
+              </option>{/each}
+          </select>{:else}<span class="app-name">{accountName}</span>{/if}<span
           class="availability"
           class:available={registered}
           class:failed={registration === "failed"}
-          ><span class="status-dot" aria-hidden="true"
-          ></span>{availability}</span
         >
+          <span class="status-dot" aria-hidden="true"></span>{availability}
+        </span>
       </div>
     </div>
     <div class="header-actions">
+      {#if wide && selectedAccount}<span class="line-id">
+          {selectedAccount.username} · {selectedAccount.registrar}
+        </span>{/if}
       {#if notificationHint}<button
           class="icon-button notification-hint"
           type="button"
@@ -876,8 +899,9 @@
           title={$t("app.notifications_unavailable")}
           disabled={openingSettings}
           onclick={() => void showSettings("notifications")}
-          ><Icon name="bell" size={16} /></button
-        >{/if}
+        >
+          <Icon name="bell" size={16} />
+        </button>{/if}
       <button
         class="icon-button"
         type="button"
@@ -887,8 +911,9 @@
           $locale,
         )})`}
         onclick={() => (searchOpen = true)}
-        ><Icon name="search" size={16} /></button
       >
+        <Icon name="search" size={16} />
+      </button>
       <button
         class="icon-button"
         type="button"
@@ -896,8 +921,9 @@
         title={$t("app.getting_started")}
         aria-pressed={view === "start"}
         onclick={() => selectView(view === "start" ? "dialer" : "start")}
-        ><Icon name="info" size={16} /></button
       >
+        <Icon name="info" size={16} />
+      </button>
       <button
         class="icon-button settings-button"
         type="button"
@@ -910,9 +936,13 @@
         })}
         disabled={openingSettings}
         onclick={() => {
-          void showSettings();
-        }}><Icon name="settings" size={16} /></button
+          void showSettings("general");
+        }}
       >
+        <Icon name="settings" size={16} />{#if wide}<span>
+            {$t("settings.title")}
+          </span>{/if}
+      </button>
     </div>
   </header>
 
@@ -928,21 +958,27 @@
             disabled={loading || busy}
             onclick={() => {
               void refreshNativeState();
-            }}>{$t("app.reload")}</button
-          >{:else if registration === "failed"}<button
+            }}
+          >
+            {$t("app.reload")}
+          </button>{:else if registration === "failed"}<button
             class="text-button"
             type="button"
             onclick={() => {
               void showSettings();
-            }}>{$t("app.check_connection")}</button
-          >{/if}
+            }}
+          >
+            {$t("app.check_connection")}
+          </button>{/if}
       </div>
       <button
         class="icon-button"
         type="button"
         aria-label={$t("app.dismiss_error")}
-        onclick={() => (error = null)}><Icon name="close" size={15} /></button
+        onclick={() => (error = null)}
       >
+        <Icon name="close" size={15} />
+      </button>
     </div>{/if}
 
   {#if callFailure && failureKey !== dismissedFailure}
@@ -957,8 +993,9 @@
         type="button"
         aria-label={$t("app.dismiss_call_error")}
         onclick={() => (dismissedFailure = failureKey)}
-        ><Icon name="close" size={15} /></button
       >
+        <Icon name="close" size={15} />
+      </button>
     </div>
   {/if}
   {#if transferSuccessKey && transferSuccessKey !== dismissedTransfer}
@@ -969,15 +1006,27 @@
         type="button"
         aria-label={$t("app.dismiss_transfer")}
         onclick={() => (dismissedTransfer = transferSuccessKey)}
-        ><Icon name="close" size={15} /></button
       >
+        <Icon name="close" size={15} />
+      </button>
     </div>
   {/if}
 
-  <main class="phone-content" class:in-call={!callIdle}>
-    {#if !callIdle}
-      {#if currentCall}{#key conversationKey}
+  <main class="desk">
+    <div
+      bind:this={phoneContent}
+      class="phone-content"
+      class:in-call={!callIdle}
+      class:with-directory={!wide && view !== "dialer" && view !== "start"}
+      hidden={!wide && callIdle && (view === "contacts" || view === "history")}
+    >
+      {#if !callIdle && currentCall}
+        {#key conversationKey}
           <CallPanel
+            favoritesFirst={contactsPreferences.favoritesFirst}
+            onexpand={() => {
+              if (!wide) selectView("dialer");
+            }}
             bind:this={callPanel}
             call={currentCall}
             calls={snapshot?.calls ?? []}
@@ -991,7 +1040,7 @@
             {busy}
             testAudio={sessionAudio === "testTone"}
             {audioUnknown}
-            compact={view !== "dialer"}
+            compact={!wide && view !== "dialer"}
             onanswer={(id) => {
               if (!audioUnknown) void perform(() => answer(id));
             }}
@@ -1011,35 +1060,25 @@
             oncompletetransfer={(id) =>
               void perform(() => completeTransfer(id))}
           />
-        {/key}{/if}
-    {/if}
+        {/key}
+      {/if}
 
-    {#if view === "start"}
-      <GettingStarted
-        runtime={introRuntime}
-        {registration}
-        hasAccount={(snapshot?.accounts.length ?? 0) > 0}
-        accountEnabled={selectedAccount?.enabled !== false}
-        callInProgress={!callIdle}
-        busy={busy || loading || openingSettings}
-        {audioUnknown}
-        onsetup={(section) => void showSettings(section)}
-        onretry={() => void refreshNativeState()}
-        onexplore={() => selectView("dialer")}
-      />
-    {:else if view === "dialer"}
-      {#snippet extensions()}
-        <MonitoredExtensions
-          extensions={selectedAccount?.monitoredExtensions ?? []}
-          canDial={nativeAvailable &&
-            !audioUnknown &&
-            registered &&
-            callIdle &&
-            !busy}
-          oncall={(target) => void placeContactCall(target)}
+      {#if view === "start"}
+        <GettingStarted
+          runtime={introRuntime}
+          {registration}
+          hasAccount={(snapshot?.accounts.length ?? 0) > 0}
+          accountEnabled={selectedAccount?.enabled !== false}
+          callInProgress={!callIdle}
+          busy={busy || loading || openingSettings}
+          {audioUnknown}
+          onsetup={(section) => void showSettings(section)}
+          onretry={() => void refreshNativeState()}
+          onexplore={() => selectView("dialer")}
         />
-      {/snippet}
-      {#if callIdle}<Dialpad
+      {:else if callIdle && (wide || view === "dialer")}
+        <Dialpad
+          favoritesFirst={contactsPreferences.favoritesFirst}
           bind:value={destination}
           contacts={dialContacts?.permission === "authorized"
             ? dialContacts.contacts
@@ -1057,54 +1096,88 @@
           onsetup={() => {
             if (!browser && !snapshot && info?.telephony !== "notLinked")
               void refreshNativeState();
-            else if (nativeAvailable) void showSettings();
+            else if (nativeAvailable) void showSettings("accounts");
             else selectView("start");
           }}
         >
-          {@render extensions()}
+          <MonitoredExtensions
+            extensions={selectedAccount?.monitoredExtensions ?? []}
+            canDial={nativeAvailable &&
+              !audioUnknown &&
+              registered &&
+              callIdle &&
+              !busy}
+            oncall={(target) => void placeContactCall(target)}
+          />
         </Dialpad>
-      {:else}
-        {@render extensions()}
       {/if}
-    {:else if view === "contacts"}
-      <ContactsPanel
-        focusSearchRequest={view === "contacts" ? searchFocusRequest : 0}
-        {searchQuery}
-        focusId={contactFocusId}
-        onhistory={showContactHistory}
-        canDial={nativeAvailable &&
-          !audioUnknown &&
-          registered &&
-          callIdle &&
-          !busy}
-        callHint={!nativeAvailable
-          ? $t("app.calling_unavailable")
-          : audioUnknown
-            ? $t("app.audio_unknown")
-            : !callIdle
-              ? $t("app.end_before_contact")
-              : !registered
-                ? $t("app.connect_before_contact")
-                : $t("app.phone_busy")}
-        oncall={(target) => {
-          void placeContactCall(target);
-        }}
-      />
-    {:else}
-      <HistoryPanel
-        focusSearchRequest={view === "history" ? searchFocusRequest : 0}
-        {searchQuery}
-        focusEntryId={historyEntryFocusId}
-        canDial={nativeAvailable && !audioUnknown && callIdle && !busy}
-        oncallback={(id) => void returnCall(id)}
-        oncontact={showHistoryContact}
-        contactScope={historyScope}
-        onclearscope={clearHistoryScope}
-      />
+    </div>
+    {#if wide || view === "contacts" || view === "history"}
+      <div class="directory">
+        {#if wide}
+          <nav class="switcher" aria-label={$t("app.directory")}>
+            {#each tabs.slice(1) as tab}
+              <button
+                type="button"
+                aria-pressed={directory === tab.id}
+                onclick={() => selectView(tab.id)}
+              >
+                <Icon name={tab.icon} size={16} />{tab.label}
+              </button>
+            {/each}
+          </nav>
+        {/if}
+        {#if directory === "contacts"}
+          {@const transferMode =
+            callPanel?.availableActions().transfer ?? false}
+          {#if transferMode}<p class="dir-tip">
+              {$t("phone.call.choose_destination")}
+            </p>{/if}
+          <ContactsPanel
+            focusSearchRequest={view === "contacts" ? searchFocusRequest : 0}
+            {searchQuery}
+            focusRequest={contactFocusRequest}
+            onhistory={showContactHistory}
+            {transferMode}
+            canDial={transferMode ||
+              (nativeAvailable &&
+                !audioUnknown &&
+                registered &&
+                callIdle &&
+                !busy)}
+            callHint={!nativeAvailable
+              ? $t("app.calling_unavailable")
+              : audioUnknown
+                ? $t("app.audio_unknown")
+                : !callIdle
+                  ? $t("app.end_before_contact")
+                  : !registered
+                    ? $t("app.connect_before_contact")
+                    : $t("app.phone_busy")}
+            oncall={(target) => {
+              if (transferMode) {
+                selectView("dialer");
+                callPanel?.chooseTarget(target);
+              } else void placeContactCall(target);
+            }}
+          />
+        {:else}
+          <HistoryPanel
+            focusSearchRequest={view === "history" ? searchFocusRequest : 0}
+            {searchQuery}
+            focusEntryId={historyEntryFocusId}
+            canDial={nativeAvailable && !audioUnknown && callIdle && !busy}
+            oncallback={(id) => void returnCall(id)}
+            oncontact={showHistoryContact}
+            contactScope={historyScope}
+            onclearscope={clearHistoryScope}
+          />
+        {/if}
+      </div>
     {/if}
   </main>
 
-  <nav class="bottom-nav" aria-label={$t("app.main_navigation")}>
+  <nav hidden={wide} class="bottom-nav" aria-label={$t("app.main_navigation")}>
     {#each tabs as tab}<button
         type="button"
         class:active={view === tab.id}
@@ -1114,15 +1187,13 @@
         )})`}
         aria-current={view === tab.id ? "page" : undefined}
         onclick={() => selectView(tab.id)}
-        ><Icon name={tab.icon} size={16} /><span>{tab.label}</span></button
-      >{/each}
+      >
+        <Icon name={tab.icon} size={16} /><span>{tab.label}</span>
+      </button>{/each}
   </nav>
 </div>
 
 <style>
-  .phone-content.in-call > :global(.monitored-extensions) {
-    margin: 12px 14px 0;
-  }
   .notification-hint {
     color: var(--caution);
   }

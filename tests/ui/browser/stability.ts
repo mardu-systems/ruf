@@ -132,6 +132,15 @@ export default async function stability(page: Page, origin: string) {
     );
   }
   await page.locator(".call-security summary").click();
+  const security = await page.locator(".call-security div").boundingBox();
+  const controls = await page.locator(".call-controls").boundingBox();
+  assert(
+    security &&
+      controls &&
+      security.height > 0 &&
+      security.y >= controls.y + controls.height,
+    "Security details cover a call control",
+  );
   assert(
     Math.abs(
       (await page.locator(".call-actions").boundingBox())!.y - actionsY,
@@ -182,6 +191,26 @@ export default async function stability(page: Page, origin: string) {
     "Expanded call tools leave no room for contacts",
   );
 
+  await page.setViewportSize({ width: 900, height: 648 });
+  const directory = page.locator(".wide .directory");
+  await directory.getByRole("button", { name: /Ben Beispiel.*1202/ }).click();
+  const destination = page.locator("#transfer-target");
+  assert(
+    (await destination.inputValue()) === "1202",
+    "Choosing a contact must fill the transfer destination",
+  );
+  assert(
+    await page.evaluate(
+      () =>
+        !window.__appStoreFixture.commands.some((c) =>
+          ["dial", "transfer_call", "start_consultation"].includes(c.command),
+        ),
+    ),
+    "Picking a transfer target submitted a command",
+  );
+  await page.screenshot({
+    path: `output/playwright/stability-${language}-wide-transfer.png`,
+  });
   await page.setViewportSize({ width: 900, height: 660 });
   await page.goto(`${origin}/?window=settings&section=audio`);
   await page.locator("#inputDevice:enabled").waitFor();

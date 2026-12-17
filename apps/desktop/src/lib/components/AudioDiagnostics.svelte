@@ -60,8 +60,9 @@
     }
   }
   async function stop() {
-    revision++;
+    const current = ++revision;
     const id = owner;
+    feedback = "";
     owner = null;
     kind = null;
     level = 0;
@@ -69,8 +70,11 @@
     if (id)
       try {
         await stopAudioTest(id);
+        if (mounted && current === revision)
+          feedback = message("settings.audio_test_ended");
       } catch {
-        if (mounted) error = message("settings.audio_test_stop_failed");
+        if (mounted && current === revision)
+          error = message("settings.audio_test_stop_failed");
       }
   }
   async function poll() {
@@ -109,9 +113,6 @@
   });
 </script>
 
-<h2 class="settings-group sound-group" id="audio-tests" tabindex="-1">
-  {$t("settings.audio_tests")}
-</h2>
 <div class="setting-row">
   <div class="setting-description">
     <h3>{$t("settings.test_microphone")}</h3>
@@ -130,8 +131,9 @@
     class="secondary-button"
     disabled={disabled || pending || !!owner}
     onclick={() => void start("microphone")}
-    >{$t("settings.test_microphone")}</button
   >
+    {$t("settings.test_microphone")}
+  </button>
 </div>
 <div class="setting-row">
   <div class="setting-description">
@@ -142,21 +144,25 @@
     type="button"
     class="secondary-button"
     disabled={disabled || pending || !!owner}
-    onclick={() => void start("speaker")}>{$t("settings.test_speaker")}</button
+    onclick={() => void start("speaker")}
   >
+    {$t("settings.test_speaker")}
+  </button>
 </div>
 {#if owner || pending}<button
     type="button"
     class="secondary-button"
-    onclick={() => void stop()}>{$t("settings.stop_audio_test")}</button
-  >{/if}
+    onclick={() => void stop()}
+  >
+    {$t("settings.stop_audio_test")}
+  </button>{/if}
 {#if feedback}<p class="settings-footnote" role="status">
     {$text(feedback)}
   </p>{/if}
 {#if error}<p class="settings-feedback error" role="alert">{$text(error)}</p>
-  <button type="button" class="text-button" onclick={onprivacy}
-    >{$t("settings.check_permissions")}</button
-  >{/if}
+  <button type="button" class="text-button" onclick={onprivacy}>
+    {$t("settings.check_permissions")}
+  </button>{/if}
 
 <style>
   meter {

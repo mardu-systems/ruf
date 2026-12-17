@@ -350,6 +350,17 @@ export async function englishSmoke(
       (await language.inputValue()) === "system",
       "Discard did not restore the saved language",
     );
+    const startHidden = page.getByLabel(label("settings.start_hidden"), {
+      exact: true,
+    });
+    assert(
+      await startHidden.isDisabled(),
+      "Background launch requires autostart",
+    );
+    await page.evaluate(() => {
+      window.__settingsTest.failDesktopSave = false;
+    });
+    await page.locator("#autostart-enabled").check();
     await page
       .getByLabel(label("settings.start_hidden"), { exact: true })
       .uncheck();
@@ -370,6 +381,7 @@ export async function englishSmoke(
       .first()
       .waitFor();
     await page.goto(`${baseUrl}/?window=settings&section=accounts`);
+    await page.locator(".extension-editor summary").click();
     await button("settings.blf_add").click();
     await page
       .getByLabel(label("settings.blf_extension", { index: "1" }), {

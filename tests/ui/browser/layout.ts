@@ -94,6 +94,7 @@ export default async function layoutRegressions(
         if (command === "get_preferences")
           return {
             language: "system",
+            phoneWindow: "compact",
             startHidden: true,
             showCallerInNotifications: true,
             contacts: {
@@ -103,6 +104,13 @@ export default async function layoutRegressions(
               numberRegion: "DE",
             },
             history: { recordingEnabled: true, retentionDays: null },
+          };
+        if (command === "get_history")
+          return {
+            entries: [],
+            total: 0,
+            hasMore: false,
+            recordingError: null,
           };
         if (command === "get_notification_permission") return "denied";
         if (
@@ -146,7 +154,26 @@ export default async function layoutRegressions(
       `Native phone must fill its window, got ${JSON.stringify(native)}`,
     );
   await check("native phone");
+  await target.setViewportSize({ width: 900, height: 648 });
+  await target.locator(".wide .switcher").waitFor();
+  await target
+    .locator(".switcher")
+    .getByRole("button", { name: "Verlauf", exact: true })
+    .click();
+  await target.locator(".history-panel").waitFor();
+  const dialer = await target.locator(".dial-view").boundingBox();
+  const history = await target.locator(".history-panel").boundingBox();
+  if (
+    !dialer ||
+    !history ||
+    dialer.x + dialer.width > history.x ||
+    (await target.locator(".bottom-nav").isVisible())
+  )
+    throw Error("Wide phone must place history beside the dialer");
   await target.screenshot({ path: "output/playwright/phone-native-wide.png" });
+  await target.setViewportSize({ width: 340, height: 500 });
+  await target.locator(".bottom-nav").waitFor();
+  await target.locator(".history-panel").waitFor();
   for (const [width, height] of [
     [340, 500],
     [320, 440],
@@ -180,7 +207,7 @@ export default async function layoutRegressions(
         .getByRole("button", { name: new RegExp(`^${section}(?:\\s+\\d+)?$`) })
         .click();
       await target
-        .locator('.settings-navigation button[aria-current="page"]')
+        .locator('.settings-sidebar button[aria-current="page"]')
         .filter({ hasText: section })
         .waitFor();
       await check(`${section} ${width}x${height}`);
@@ -303,6 +330,7 @@ export default async function layoutRegressions(
     await target.screenshot({
       path: `output/playwright/settings-${section}-zoom-200.png`,
     });
+    await target.locator(".section-menu").click();
     const sidebar = target.getByRole("complementary", {
       name: "Einstellungsnavigation",
     });
@@ -314,6 +342,7 @@ export default async function layoutRegressions(
       .boundingBox();
     if (!navBox || navBox.y < 0 || navBox.y + navBox.height > 541)
       throw Error(`${section}: navigation cannot be reached at 200 percent`);
+    await target.keyboard.press("Escape");
     if (section === "accounts") {
       await target.getByLabel("Name", { exact: true }).focus();
       const input = await target

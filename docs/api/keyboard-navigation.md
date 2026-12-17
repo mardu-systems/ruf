@@ -42,7 +42,8 @@ command and event never place, transfer or interrupt a call.
   with current favorites, organization-display and regional number matching
   preferences. Names, companies and original phone numbers remain searchable;
   hidden company labels do not disable company search. Ambiguous owners stay
-  separate. A result opens that contact's existing detail/number chooser.
+  separate. Each selection clears the contact filters and opens and focuses
+  the contact's details, even when selecting the same result again.
 - History reuses `get_history` with required `query` fields: `search`,
   `filter: "all"`, `offset: 0`, `limit: 8`, `contactNumbers: []`.
   Input is at most 200 characters.
@@ -74,18 +75,21 @@ query matching and existing `PhoneError` classifications.
 
 The dialer's number entry, number keys and call action retain their positions
 when suggestions or validation messages change. Up to three existing contact
-suggestions occupy one fixed-height strip with three columns. All remain in view
+suggestions share one fixed-height strip and use its full width. All remain in view
 and keyboard-reachable; selecting one fills the destination and never
-places a call. Invalid input keeps its existing accessible description and
+places a call. Enter on a single name match also fills the destination.
+Invalid input keeps its existing accessible description and
 normalization rules. Contact permission and availability remain visible in the
 Contacts view instead of repeating a permission hint for every number entered.
+When a call ends in wide mode, focus stays in the active contact or history
+search so further typing and Enter cannot dial a number.
 
-Primary call controls stay above variable status/security content and remain
-visible while scrolling the in-call keypad or transfer tools. The controls reuse
+Primary call controls sit between caller information and the independently
+scrollable in-call keypad, extension list or transfer tools. The controls reuse
 the same native acknowledgment, busy, hold and token guards as before.
+Escape closes the active call tool and preserves the adjacent contact search.
 
-Keyboard scrolling in call tools uses the measured height of the sticky controls,
-including wrapped translated labels. A focused tone key or transfer destination
+A focused tone key or transfer destination
 must remain below those controls and above the bottom navigation. Long caller
 names use a two-line visual limit and automatic script direction; their full
 accessible text and title preserve the original name.
@@ -120,23 +124,27 @@ ready. Onboarding requests no system permission and introduces no new IPC/DTO.
 
 ## Shortcuts
 
-| Shortcut (Cmd on macOS, Ctrl on Windows) | Action                                                                                                              |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Cmd/Ctrl+1 / +2 / +3                     | Dialer / Contacts / History                                                                                         |
-| Cmd/Ctrl+L                               | Focus number entry while idle                                                                                       |
-| Cmd/Ctrl+F                               | Focus current contacts/history search; from dialer/start, open contacts search. In Settings, focus settings search. |
-| Cmd/Ctrl+K                               | Search actions, contacts and history; discover shortcuts                                                            |
-| Cmd/Ctrl+,                               | Open Settings using existing draft guards                                                                           |
-| Cmd/Ctrl+Enter                           | Answer the offered incoming call                                                                                    |
-| Cmd/Ctrl+.                               | Reject incoming call or hang up current call                                                                        |
-| Cmd/Ctrl+Shift+M                         | Toggle microphone mute                                                                                              |
-| Cmd/Ctrl+Shift+H                         | Hold / resume selected conversation                                                                                 |
-| Cmd/Ctrl+Shift+T                         | Open transfer / consultation destination; never submit it                                                           |
-| Cmd/Ctrl+Shift+D                         | Toggle in-call DTMF keypad                                                                                          |
-| Enter in number entry                    | Dial the validated number                                                                                           |
-| Up / Down in action search               | Select result, including unavailable actions with an explanation                                                    |
-| Enter in action search                   | Execute enabled selected action                                                                                     |
-| Escape in action search                  | Close and return focus to previous connected control                                                                |
+| Shortcut (Cmd on macOS, Ctrl on Windows) | Action                                                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| Cmd/Ctrl+1 / +2 / +3                     | Dialer / Contacts / History                                                         |
+| Cmd/Ctrl+L                               | Focus number entry while idle                                                       |
+| Cmd/Ctrl+F                               | Focus directory search (Contacts by default), or settings search in Settings.       |
+| Cmd/Ctrl+K                               | Search actions, contacts and history; discover shortcuts                            |
+| Cmd/Ctrl+,                               | Open Settings using existing draft guards                                           |
+| Cmd/Ctrl+Enter                           | Answer the offered incoming call                                                    |
+| Cmd/Ctrl+.                               | Reject incoming call or hang up current call                                        |
+| Cmd/Ctrl+Shift+M                         | Toggle microphone mute                                                              |
+| Cmd/Ctrl+Shift+H                         | Hold / resume selected conversation                                                 |
+| Cmd/Ctrl+Shift+T                         | Toggle the transfer destination without submitting it                               |
+| Cmd/Ctrl+Shift+D                         | Toggle in-call DTMF keypad                                                          |
+| Enter in number entry                    | Dial the validated number                                                           |
+| Cmd/Ctrl+S in Settings                   | Save an edited section when its save action is enabled                              |
+| Enter in settings search                 | Select the first available match                                                    |
+| Escape in Settings                       | Continue editing a pending draft, clear search or close the compact navigation menu |
+| Escape during a call                     | Close security information, transfer tools or the tone keypad                       |
+| Up / Down in action search               | Select result, including unavailable actions with an explanation                    |
+| Enter in action search                   | Execute enabled selected action                                                     |
+| Escape in action search                  | Close and return focus to previous connected control                                |
 
 Plain M/H/T letters have no call-control meaning and remain available for typing.
 Browser shortcuts ignore repetition, IME composition and extra Alt modifiers.

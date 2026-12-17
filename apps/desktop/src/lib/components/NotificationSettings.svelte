@@ -11,6 +11,7 @@
     openNotificationSettings,
     testNotification,
   } from "../api";
+  import Icon from "./Icon.svelte";
   import PermissionStatus from "./PermissionStatus.svelte";
   let {
     enabled = $bindable(),
@@ -142,9 +143,9 @@
 {:else}<fieldset disabled={busy || !canSave}>
     <div class="setting-row">
       <div class="setting-description">
-        <label for="notifications-enabled"
-          >{$t("settings.show_incoming_calls")}</label
-        >
+        <label for="notifications-enabled">
+          {$t("settings.show_incoming_calls")}
+        </label>
         <p id="notifications-help">
           {$t("settings.show_incoming_calls_help")}
         </p>
@@ -155,9 +156,9 @@
           type="checkbox"
           bind:checked={enabled}
           aria-describedby="notifications-help"
-        /><span aria-hidden="true"
-          >{enabled ? $t("settings.on") : $t("settings.off")}</span
-        >
+        /><span aria-hidden="true">
+          {enabled ? $t("settings.on") : $t("settings.off")}
+        </span>
       </div>
     </div>
     <div class="setting-row">
@@ -173,9 +174,22 @@
           type="checkbox"
           bind:checked={showCaller}
           aria-describedby="notification-caller-help"
-        /><span aria-hidden="true"
-          >{showCaller ? $t("settings.on") : $t("settings.off")}</span
-        >
+        /><span aria-hidden="true">
+          {showCaller ? $t("settings.on") : $t("settings.off")}
+        </span>
+      </div>
+    </div>
+    <div class="alert-example">
+      <Icon name="bell" size={18} />
+      <div>
+        <strong>{$t("settings.notification_preview")}</strong>
+        <p>
+          {!enabled
+            ? $t("settings.notification_off")
+            : showCaller
+              ? $t("settings.example_caller")
+              : $t("phone.call.incoming")}
+        </p>
       </div>
     </div>
   </fieldset>{/if}
@@ -233,10 +247,11 @@
     class="secondary-button"
     disabled={permission !== "authorized" || testing || requesting}
     onclick={() => void test()}
-    >{testing
-      ? $t("settings.test_notification_requesting")
-      : $t("settings.send_test_notification")}</button
   >
+    {testing
+      ? $t("settings.test_notification_requesting")
+      : $t("settings.send_test_notification")}
+  </button>
 </div>
 {#if testError}<p class="settings-feedback error" role="alert">
     {$text(testError)}
@@ -253,15 +268,16 @@
       type="button"
       class="text-button"
       disabled={!dirty || busy}
-      onclick={ondiscard}>{$t("settings.discard")}</button
-    ><button
+      onclick={ondiscard}
+    >
+      {$t("settings.discard")}
+    </button><button
       type="button"
       class="primary-button"
       disabled={!canSave || !dirty || busy}
       onclick={onsave}
-      >{busy
-        ? $t("settings.saving")
-        : $t("settings.save_notifications")}</button
     >
+      {busy ? $t("settings.saving") : $t("settings.save_notifications")}
+    </button>
   </div>
 </div>

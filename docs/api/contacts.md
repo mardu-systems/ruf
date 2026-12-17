@@ -212,8 +212,10 @@ are persisted independently as described in [call history](history.md).
 
 ## Dialer, conversation and history identity
 
-The dialer loads authorized contacts without prompting, suggests at most three
-explicit contact/number choices after three digits, and never calls automatically.
+The dialer loads authorized contacts without prompting. It suggests up to three
+contact/number choices when idle, when searching by name, or after three digits
+of a number. The saved favorites preference controls ordering. Selecting a
+suggestion fills its dial target and never calls automatically.
 Spaces and visual separators are normalized for lookup. The display preserves
 original contact spelling. Ambiguous owners remain separate choices.
 

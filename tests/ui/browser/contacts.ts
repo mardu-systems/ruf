@@ -24,6 +24,7 @@ export default async function contactsPermissions(
     window.__contactPermissionTest = {
       preferences: {
         language: "system",
+        phoneWindow: "compact",
         startHidden: true,
         showCallerInNotifications: true,
         contacts: {

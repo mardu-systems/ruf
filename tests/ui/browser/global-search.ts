@@ -110,6 +110,7 @@ export default async function globalSearch(
         if (command === "get_preferences")
           return {
             language: "system",
+            phoneWindow: "compact",
             startHidden: false,
             showCallerInNotifications: false,
             contacts: {
@@ -212,6 +213,25 @@ export default async function globalSearch(
   await target
     .getByRole("group", { name: "Ada Beispiel: Kontaktdetails", exact: true })
     .waitFor();
+  const contactSearch = target.locator(".contact-search input");
+  await contactSearch.fill("xyz-ohne-treffer");
+  dialog = await open();
+  await dialog.getByRole("combobox").fill("Ada");
+  await dialog.getByRole("option").filter({ hasText: "Beispielbüro" }).click();
+  assert(
+    (await contactSearch.inputValue()) === "",
+    "Selecting the same contact again must clear the previous filter",
+  );
+  await target
+    .getByRole("group", { name: "Ada Beispiel: Kontaktdetails", exact: true })
+    .waitFor();
+  assert(
+    await target
+      .locator(".details-button")
+      .first()
+      .evaluate((el) => el === document.activeElement),
+    "Repeated selection must focus the contact details",
+  );
   assert(
     !(await target.evaluate(() =>
       window.__globalSearch.commands.some((c) =>

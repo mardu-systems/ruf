@@ -205,6 +205,7 @@ export default async function callControls(
         if (command === "get_preferences")
           return {
             language: "system",
+            phoneWindow: "compact",
             startHidden: true,
             showCallerInNotifications: true,
             contacts: {
@@ -530,7 +531,7 @@ export default async function callControls(
     .getByRole("button", { name: "Direkt vermitteln", exact: true })
     .click();
   for (const name of [
-    "Kontakt auswählen",
+    "Ziel löschen",
     "Direkt vermitteln",
     "Rückfrage starten",
   ]) {
@@ -571,9 +572,7 @@ export default async function callControls(
       "4567",
     "Keep draft after transfer failure/timeout",
   );
-  await target
-    .getByRole("button", { name: "Kontakt auswählen", exact: true })
-    .click();
+  await target.getByLabel("Zielnummer", { exact: true }).fill("Ada");
   await target.getByText(/Kontakte sind nicht freigegeben/).waitFor();
   assert(
     !(await target.evaluate(() =>
@@ -588,7 +587,7 @@ export default async function callControls(
     window.__controls.contactsChanged();
   });
   await target
-    .getByRole("button", { name: "Ada Beispiel · Privat: 678", exact: true })
+    .getByRole("button", { name: "Ada Beispiel Privat · 678", exact: true })
     .click();
   assert(
     (await target.getByLabel("Zielnummer", { exact: true }).inputValue()) ===
@@ -747,6 +746,7 @@ export default async function callControls(
     .click();
   await target.reload();
   await target.getByText(/Anruffehler · Privat:/).waitFor();
+  await target.setViewportSize({ width: 740, height: 540 });
   await target.goto(baseUrl + "?window=settings");
   await target.getByLabel("SIP-Transport", { exact: true }).waitFor();
   assert(

@@ -32,6 +32,8 @@
     receivedDtmf = null,
     numberRegion = defaultNumberRegion,
     onsenddtmf = () => {},
+    favoritesFirst = true,
+    onexpand,
     onanswer,
     onhangup,
     onmute,
@@ -54,6 +56,8 @@
     receivedDtmf?: string | null;
     numberRegion?: string | null;
     onsenddtmf?: (id: string, digit: string) => void;
+    favoritesFirst?: boolean;
+    onexpand: () => void;
     onanswer: (id: string) => void;
     onhangup: (id: string) => void;
     onmute: (id: string, muted: boolean) => Promise<boolean>;
@@ -157,21 +161,18 @@
   let targetError = $state<MessageValue>("");
   let targetInput = $state<HTMLInputElement>();
   let transferButton = $state<HTMLButtonElement>();
-  let panel: HTMLElement;
-  let controls: HTMLDivElement;
-  let contactsOpen = $state(false);
+
   let contacts = $state<ContactsSnapshot | null>(null);
   let contactsLoading = $state(false);
   let contactsError = $state<MessageValue>("");
-  let query = $state("");
   let mounted = false;
   let contactsRequest = 0;
   const results = $derived(
     searchContacts(
       contacts?.permission === "authorized" ? contacts.contacts : [],
-      query,
+      target,
       false,
-      true,
+      favoritesFirst,
       numberRegion,
       $locale,
     ).slice(0, 30),
@@ -196,18 +197,12 @@
   }
   onMount(() => {
     mounted = true;
-    // Localized/wrapped controls determine the safe inset for keyboard scrolling.
-    const updateInset = () =>
-      panel.style.setProperty(
-        "--call-controls-height",
-        `${controls.offsetHeight}px`,
-      );
-    const resize = new ResizeObserver(updateInset);
-    updateInset();
-    resize.observe(controls);
     let unlisten: UnlistenFn | undefined;
     const refresh = () => {
-      if (contactsOpen) void refreshContacts();
+      if (transferOpen) {
+        contacts = null;
+        void refreshContacts();
+      }
     };
     window.addEventListener("focus", refresh);
     if (isTauri())
@@ -221,21 +216,129 @@
         });
     return () => {
       mounted = false;
-      resize.disconnect();
       ++contactsRequest;
       unlisten?.();
       window.removeEventListener("focus", refresh);
     };
   });
+
+  const owner = $derived(accounts.find((a) => a.id === call.accountId));
+  const other = $derived(calls.find((c) => c.id !== call.id));
+  const active = $derived(established(call));
+  const incoming = $derived(call.state === "incoming");
+  let lastDestination = $state("");
+  let changedAfterError = $state(false);
+  const failed = $derived(calls.find((c) => c.transfer === "failed"));
+  const showError = $derived(failed && !changedAfterError);
+  function editTarget() {
+    targetError = "";
+    if (failed) changedAfterError = true;
+  }
+
+  const held = $derived(
+    call.localHeld || call.remoteHeld || call.state === "held",
+  );
+  const protectedMedia = $derived(
+    call.security.signalingTransport === "tls" &&
+      call.security.media === "sdesSrtp" &&
+      call.security.tlsPeerVerified,
+  );
+  const ownNumber = $derived(call.destination ?? call.caller?.number);
+  const normal = $derived(normalizeDialNumber(target));
+  const exact = $derived.by(() => {
+    if (!normal || contacts?.permission !== "authorized") return;
+    const matches = contacts.contacts.filter((c) =>
+      c.phones.some((p) => p.destination === normal),
+    );
+    return matches.length === 1 ? matches[0] : undefined;
+  });
+  const extension = $derived(
+    owner?.monitoredExtensions?.find((item) => item.extension === normal),
+  );
+  const transferPending = $derived(calls.some((c) => c.transfer === "pending"));
+  let toneButton = $state<HTMLButtonElement>();
+  let security = $state<HTMLDetailsElement>();
+  let list = $state<HTMLDivElement>();
+  const outgoing = $derived(!call.caller);
+  const accountLabel = (item: CallSnapshot) =>
+    accounts.find((a) => a.id === item.accountId)?.name ??
+    $t("phone.call.account");
+  const holdLabel = (item: CallSnapshot) =>
+    item.localHeld && item.remoteHeld
+      ? $t("phone.call.both_held")
+      : item.localHeld
+        ? $t("phone.call.local_held")
+        : item.remoteHeld || item.state === "held"
+          ? $t("phone.call.remote_held")
+          : labels[item.state];
+  const blfLabels = $derived({
+    unknown: $t("phone.blf.unknown"),
+    idle: $t("phone.blf.idle"),
+    ringing: $t("phone.blf.ringing"),
+    busy: $t("phone.blf.busy"),
+  });
+  function chooseNumber(number: string) {
+    target = number;
+    editTarget();
+    void tick().then(() => {
+      targetInput?.focus({ preventScroll: true });
+      targetInput?.select();
+    });
+  }
+  export function chooseTarget(number: string) {
+    if (!availableActions().transfer) return;
+    target = number;
+    editTarget();
+    openTransfer();
+  }
   function openTransfer() {
+    if (!availableActions().transfer) return;
+    if (compact) onexpand();
+    list?.scrollTo(0, 0);
+    if (security) security.open = false;
     tonesOpen = false;
     transferOpen = true;
-    void tick().then(() => targetInput?.focus());
+    targetError = "";
+    void refreshContacts();
+    void tick().then(() => {
+      targetInput?.focus({ preventScroll: true });
+      targetInput?.select();
+    });
   }
   function closeTransfer() {
+    list?.scrollTo(0, 0);
     transferOpen = false;
-    void tick().then(() => transferButton?.focus());
+    targetError = "";
+    void tick().then(() => transferButton?.focus({ preventScroll: true }));
   }
+  function escape(event: KeyboardEvent) {
+    if (
+      event.key !== "Escape" ||
+      event.isComposing ||
+      event.defaultPrevented ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    if (security?.open) {
+      security.open = false;
+      security.querySelector("summary")?.focus();
+    } else if (transferOpen && !other && !compact) closeTransfer();
+    else if (tonesOpen && !compact) {
+      tonesOpen = false;
+      toneButton?.focus();
+    } else return;
+    event.preventDefault();
+  }
+  $effect(() => {
+    if (compact) {
+      transferOpen = false;
+      tonesOpen = false;
+    }
+  });
+  $effect(() => {
+    if (failed || transferPending || targetError || pending || other)
+      list?.scrollTo(0, 0);
+  });
   /** The menu, action search and keyboard reuse the visible controls' guards. */
   export function availableActions(): Record<CallAction, boolean> {
     return {
@@ -248,8 +351,15 @@
     };
   }
   function toggleTones() {
+    if (!active) return;
+    if (compact) onexpand();
+    list?.scrollTo(0, 0);
+    if (security) security.open = false;
     tonesOpen = !tonesOpen;
-    if (tonesOpen) transferOpen = false;
+    if (tonesOpen) {
+      transferOpen = false;
+    }
+    void tick().then(() => toneButton?.focus({ preventScroll: true }));
   }
   export function runAction(action: CallAction) {
     if (!availableActions()[action]) return;
@@ -267,7 +377,7 @@
         onhold(call.id, !call.localHeld);
         break;
       case "transfer":
-        openTransfer();
+        transferOpen ? closeTransfer() : openTransfer();
         break;
       case "tones":
         toggleTones();
@@ -283,314 +393,440 @@
       return;
     }
     targetError = "";
-    // Queue acceptance is not a native outcome. Preserve the draft through failure.
+    changedAfterError = false;
+    lastDestination = normalized;
+    // Keep the draft until the native transfer outcome is known.
     (consult ? onconsult : ontransfer)(call.id, normalized);
   }
 </script>
 
+<!-- Consume Escape before the adjacent directory handles the same key. -->
+<svelte:window onkeydowncapture={escape} />
 <section
-  bind:this={panel}
   class="call-panel"
   class:compact-call={compact}
-  class:has-controls={established(call) || calls.length > 1}
+  class:incoming
+  class:held
   aria-label={$t("phone.call.current")}
 >
-  {#if calls.length > 1}
-    <div class="conversation-list" aria-label={$t("phone.call.conversations")}>
-      {#each calls as item (item.id)}
-        <div
-          class="conversation-row"
-          class:selected-conversation={item.id === call.id}
+  <header class="caller">
+    <div class="state-line">
+      <span class="live-state" role="status">
+        <Icon
+          name={held
+            ? "pause"
+            : incoming
+              ? "incoming"
+              : outgoing && !active
+                ? "outgoing"
+                : "phone"}
+          size={14}
+        />
+        {#if held}{holdLabel(call)}{:else if child && active}{call.consultation
+            ? $t("phone.call.consultation")
+            : $t("phone.call.first")}{:else}{labels[call.state]}{/if}
+      </span>
+      <span class="line-name">· {accountLabel(call)}</span>
+      {#if active}<time aria-label={$t("phone.call.duration")}>
+          {elapsed}
+        </time>{/if}
+    </div>
+    <div class="id-line">
+      <h1
+        id="current-peer"
+        class="call-peer"
+        aria-live="polite"
+        dir="auto"
+        title={selectedPeer}
+      >
+        {selectedPeer}
+      </h1>
+      {#if call.muted}<span class="mute-state">
+          <Icon name="micOff" size={14} />{$t("phone.call.muted")}
+        </span>{/if}
+    </div>
+    <div class="meta-line">
+      {#if ownNumber && selectedPeer !== ownNumber}<span
+          dir="ltr"
+          title={ownNumber}
         >
-          <div class="conversation-copy">
-            <strong>{item.id === call.id ? selectedPeer : peer(item)}</strong>
-            {#if (item.destination ?? item.caller?.number) && (item.destination ?? item.caller?.number) !== peer(item)}<span
-                >{item.destination ?? item.caller?.number}</span
-              >{/if}
-            <span
-              >{item.consultation
-                ? $t("phone.call.consultation")
-                : $t("phone.call.original")} · {accounts.find(
-                (account) => account.id === item.accountId,
-              )?.name ?? $t("phone.call.account")}</span
-            >
-            <span
-              >{item.id === call.id
-                ? $t("phone.call.current")
-                : labels[item.state]}{item.localHeld
-                ? ` · ${$t("phone.call.local_held")}`
-                : ""}{item.remoteHeld
-                ? ` · ${$t("phone.call.remote_held")}`
-                : ""}</span
-            >
-            {#if item.id !== call.id && item.transfer === "failed"}<p
-                class="call-error"
-                role="alert"
-              >
-                {$t("phone.call.transfer_original_failed")}
-                {#if item.lastError}{$text(errorMessage(item.lastError))}{/if}
-              </p>{:else if item.id !== call.id && item.lastError}<p
-                class="call-error"
-                role="alert"
-              >
-                {$text(errorMessage(item.lastError))}
-              </p>{/if}
-          </div>
-          {#if item.id !== call.id}<button
-              class="secondary-button"
-              type="button"
-              disabled={!canChange || !established(item)}
-              onclick={() => onswitch(item.id)}
-              aria-label={$t("phone.call.switch_to", { name: peer(item) })}
-              >{$t("phone.call.switch")}</button
-            >{/if}
+          {ownNumber}
+        </span>{/if}
+      <details
+        class="call-security"
+        class:warning={!protectedMedia}
+        bind:this={security}
+        ontoggle={(event) => {
+          if (event.currentTarget.open && compact) onexpand();
+        }}
+      >
+        <summary>
+          <Icon
+            name={protectedMedia ? "secure" : "unsecured"}
+            size={13}
+          />{securityLabel}<Icon name="chevronDown" size={12} />
+        </summary>
+        <div>
+          <p>{$t("phone.call.security_hint")}</p>
+          <button
+            class="text-button"
+            type="button"
+            onclick={() => {
+              if (security) {
+                security.open = false;
+                security.querySelector("summary")?.focus();
+              }
+            }}
+          >
+            {$t("phone.call.close")}
+          </button>
         </div>
-      {/each}
+      </details>
     </div>
-  {:else}
-    <div class="call-details" role="status" aria-live="polite">
-      <div class="call-symbol">
-        <Icon name="phone" size={compact ? 16 : 22} />
-      </div>
-      <p class="call-state">
-        <span>{labels[call.state]}</span>{accounts.find(
-          (account) => account.id === call.accountId,
-        )?.name
-          ? ` · ${accounts.find((account) => account.id === call.accountId)?.name}`
-          : ""}
-      </p>
-      <h1 class="call-peer" dir="auto" title={selectedPeer}>{selectedPeer}</h1>
-      {#if (call.destination ?? call.caller?.number) && (call.destination ?? call.caller?.number) !== selectedPeer}<p
-          class="call-number"
-        >
-          {call.destination ?? call.caller?.number}
-        </p>{/if}
-    </div>
-  {/if}
-  {#if established(call)}<p
-      class="call-timer"
-      aria-label={$t("phone.call.duration")}
+  </header>
+  <div class="call-controls">
+    <div
+      class="call-actions"
+      class:offer={incoming}
+      class:alone={!active && !incoming}
     >
-      {elapsed}
-    </p>{/if}
-  <div class="call-controls" bind:this={controls}>
-    <div class="call-actions">
-      {#if call.state === "incoming"}<button
-          class="primary-button"
-          disabled={busy || audioUnknown}
-          title={$t("phone.call.answer_shortcut", { shortcut: hint("answer") })}
-          onclick={() => onanswer(call.id)}
-          ><Icon name="phone" size={18} />{$t("phone.call.answer")}</button
-        >{/if}
-      {#if established(call)}
+      {#if incoming}
         <button
-          class="secondary-button"
           type="button"
-          disabled={busy || audioUnknown || mutePending}
+          class="take"
+          disabled={!availableActions().answer}
+          onclick={() => runAction("answer")}
+          title={$t("phone.call.answer_shortcut", { shortcut: hint("answer") })}
+        >
+          <span>
+            <Icon name="phone" size={18} />{$t("phone.call.answer")}
+          </span><kbd aria-hidden="true">{hint("answer")}</kbd>
+        </button>
+      {:else if active}
+        <button
+          type="button"
+          class="mic"
+          aria-label={call.muted
+            ? $t("phone.call.unmute")
+            : $t("phone.call.mute")}
           aria-pressed={call.muted}
+          disabled={!availableActions().mute}
           aria-busy={mutePending}
           title={$t("phone.call.mute_shortcut", { shortcut: hint("mute") })}
-          onclick={toggleMute}
-          >{call.muted
-            ? $t("phone.call.unmute")
-            : $t("phone.call.mute")}</button
+          onclick={() => runAction("mute")}
         >
+          <Icon name={call.muted ? "micOff" : "mic"} size={18} />{call.muted
+            ? $t("phone.call.unmute_short")
+            : $t("phone.call.mute_short")}
+        </button>
         <button
-          class="secondary-button"
           type="button"
-          disabled={!canChange}
           aria-pressed={call.localHeld}
+          disabled={!availableActions().hold}
+          aria-busy={call.holdPending}
           title={$t("phone.call.hold_shortcut", { shortcut: hint("hold") })}
-          onclick={() => onhold(call.id, !call.localHeld)}
-          >{call.localHeld
-            ? $t("phone.call.resume")
-            : $t("phone.call.hold")}</button
+          onclick={() => runAction("hold")}
         >
-        {#if calls.length === 1}<button
-            bind:this={transferButton}
-            class="secondary-button"
+          <Icon
+            name={call.localHeld ? "play" : "pause"}
+            size={18}
+          />{call.localHeld ? $t("phone.call.resume") : $t("phone.call.hold")}
+        </button>
+      {/if}
+      <button
+        type="button"
+        class="end"
+        disabled={!availableActions().end}
+        title={$t("phone.call.end_shortcut", { shortcut: hint("end") })}
+        aria-describedby={other ? "current-peer" : undefined}
+        onclick={() => runAction("end")}
+      >
+        {#if incoming}<span>
+            <Icon name="endCall" size={19} />{$t("phone.call.reject")}
+          </span><kbd aria-hidden="true">{hint("end")}</kbd>
+        {:else}<Icon name="endCall" size={19} />{$t("phone.call.hang_up")}{/if}
+      </button>
+    </div>
+    {#if active}
+      <div class="tool-keys">
+        {#if other}
+          <button
             type="button"
-            disabled={!canChange}
+            title={$t("phone.call.switch_to", { name: peer(other) })}
+            disabled={!canChange || !established(other)}
+            aria-label={$t("phone.call.switch_to", { name: peer(other) })}
+            onclick={() => onswitch(other.id)}
+          >
+            <Icon name="swap" size={16} />{$t("phone.call.switch")}
+          </button>
+        {:else}
+          <button
+            type="button"
+            bind:this={transferButton}
+            aria-label={transferOpen && !other
+              ? $t("phone.call.close_transfer")
+              : $t("phone.call.transfer")}
             aria-expanded={transferOpen}
+            aria-controls={transferOpen ? "ruf-destination" : undefined}
+            disabled={!transferOpen && !availableActions().transfer}
             title={$t("phone.call.transfer_shortcut", {
               shortcut: hint("transfer"),
             })}
-            onclick={openTransfer}>{$t("phone.call.transfer")}</button
-          >{/if}
-      {/if}
-      <button
-        class="danger-button"
-        disabled={busy}
-        title={$t("phone.call.end_shortcut", { shortcut: hint("end") })}
-        onclick={() => onhangup(call.id)}
-        ><Icon name="endCall" size={20} />{call.state === "incoming"
-          ? $t("phone.call.reject")
-          : $t("phone.call.hang_up")}</button
-      >
-    </div>
-    {#if established(call)}
-      <button
-        class="secondary-button tone-toggle"
-        type="button"
-        aria-expanded={tonesOpen}
-        title={$t("phone.call.tones_shortcut", { shortcut: hint("tones") })}
-        onclick={toggleTones}
-        ><Icon name="keypad" size={16} />{tonesOpen
-          ? $t("phone.call.hide_tones")
-          : $t("phone.call.show_tones")}</button
-      >
+            onclick={() => (transferOpen ? closeTransfer() : openTransfer())}
+          >
+            <Icon name={transferOpen ? "close" : "transfer"} size={16} />{$t(
+              "phone.call.transfer",
+            )}
+          </button>
+        {/if}
+        <button
+          type="button"
+          class="tone-toggle"
+          bind:this={toneButton}
+          aria-label={$t(
+            tonesOpen ? "phone.call.hide_tones" : "phone.call.show_tones",
+          )}
+          aria-expanded={tonesOpen}
+          aria-controls={tonesOpen ? "ruf-tones" : undefined}
+          title={$t("phone.call.tones_shortcut", { shortcut: hint("tones") })}
+          onclick={toggleTones}
+        >
+          <Icon name={tonesOpen ? "close" : "keypad"} size={16} />{$t(
+            "phone.call.keypad",
+          )}
+        </button>
+      </div>
     {/if}
   </div>
-  {#if established(call) && tonesOpen}<DtmfPad
-      disabled={!canSendTone}
-      onsend={(digit) => onsenddtmf(call.id, digit)}
-    />{/if}
-  <div class="call-status" role="status" aria-live="polite">
-    {#if call.localHeld && calls.length === 1}<p>
-        {$t("phone.call.local_held")}
-      </p>{/if}
-    {#if call.remoteHeld && call.state !== "held" && calls.length === 1}<p>
-        {$t("phone.call.remote_held")}
-      </p>{/if}
-    {#if pending}<p>
-        {calls.some((item) => item.transfer === "pending")
-          ? $t("phone.call.transfer_pending")
-          : $t("phone.call.change_pending")}
-      </p>{/if}
-    {#if mutePending}<p>{$t("phone.call.mute_pending")}</p>{/if}
-    {#if call.transfer === "failed"}<p>
-        {$t("phone.call.transfer_failed")}
-      </p>{/if}
-    {#if call.transfer === "succeeded"}<p>
+  <div class="work-area" bind:this={list}>
+    {#if pending || mutePending}
+      <p class="notice" role="status">
+        {pending
+          ? transferPending
+            ? $t("phone.call.transfer_pending")
+            : $t("phone.call.change_pending")
+          : $t("phone.call.mute_pending")}
+      </p>
+    {/if}
+    {#if showError && failed}
+      <div class="notice problem" role="alert">
+        <strong>
+          {#if other}{peer(failed)} ·
+          {/if}{$t("phone.call.failed")}{lastDestination
+            ? " · " + lastDestination
+            : ""}
+        </strong>
+        <p>
+          {$t(
+            failed.lastError?.code === "sipBusy"
+              ? "phone.call.busy_kept"
+              : "phone.call.kept",
+          )}
+        </p>
+        {#if failed.lastError && failed.lastError.code !== "sipBusy"}<p>
+            {$text(errorMessage(failed.lastError))}
+          </p>{/if}
+        {#if !transferOpen && !other}<button
+            type="button"
+            class="text-button"
+            onclick={openTransfer}
+          >
+            {$t("phone.call.change_target")}
+          </button>{/if}
+      </div>
+    {/if}
+    {#each calls as item}
+      {#if item.lastError && item !== failed}<p
+          class="notice problem"
+          role="alert"
+        >
+          {other ? peer(item) + " · " : ""}{$text(errorMessage(item.lastError))}
+        </p>{/if}
+    {/each}
+    {#if call.transfer === "succeeded"}<p class="notice" role="status">
         {$t("phone.call.transfer_succeeded")}
       </p>{/if}
-    {#if call.lastError}<p class="call-error">
-        {$text(errorMessage(call.lastError))}
+    {#if audioUnknown}<p class="notice problem" role="alert">
+        {$t("phone.call.audio_unknown")}
       </p>{/if}
-  </div>
-  <details class="call-security">
-    <summary>{securityLabel}</summary>
-    <p>
-      {$t("phone.call.security_hint")}
-    </p>
-  </details>
-  {#if receivedDtmf}<p class="call-test-note">
-      {$t("phone.call.received_dtmf", { digit: receivedDtmf })}
-    </p>{/if}
-  {#if audioUnknown}<p class="call-test-note">
-      {$t("phone.call.audio_unknown")}
-    </p>{/if}
-  {#if testAudio}<p class="call-test-note">
-      {$t("phone.call.test_audio")}
-    </p>{/if}
-  {#if child && calls.length === 2}
-    <div class="consultation-actions">
-      <button
-        class="secondary-button"
-        type="button"
-        disabled={!canChange}
-        onclick={() => oncancelconsult(child.id)}
-        >{$t("phone.call.cancel_consultation")}</button
-      >
-      <button
-        class="primary-button"
-        type="button"
-        disabled={!canChange || !calls.every(established)}
-        onclick={() => oncompletetransfer(child.id)}
-        >{$t("phone.call.complete_transfer")}</button
-      >
-    </div>
-  {/if}
-  {#if transferOpen && calls.length === 1}
-    <form class="transfer-form" onsubmit={(event) => event.preventDefault()}>
-      <label for="transfer-target">{$t("phone.call.target")}</label>
-      <input
-        bind:this={targetInput}
-        id="transfer-target"
-        name="transfer-target"
-        type="tel"
-        inputmode="tel"
-        maxlength="128"
-        autocomplete="off"
-        bind:value={target}
-        aria-invalid={!!targetError}
-        aria-describedby={targetError ? "transfer-error" : "transfer-help"}
-        disabled={!canChange}
-      />
-      <p id="transfer-help">
-        {$t("phone.call.transfer_hint")}
-      </p>
-      {#if targetError}<p id="transfer-error" class="field-error">
-          {$text(targetError)}
-        </p>{/if}
-      <button
-        class="text-button"
-        type="button"
-        aria-expanded={contactsOpen}
-        onclick={() => {
-          contactsOpen = !contactsOpen;
-          if (contactsOpen) void refreshContacts();
-        }}>{$t("phone.call.choose_contact")}</button
-      >
-      {#if contactsOpen}
-        <div class="transfer-contacts">
-          {#if contactsLoading}<p role="status">
+    {#if testAudio}<p class="notice">{$t("phone.call.test_audio")}</p>{/if}
+    {#if receivedDtmf}<p class="notice">
+        {$t("phone.call.received_dtmf", { digit: receivedDtmf })}
+      </p>{/if}
+    {#if !compact}
+      {#if active && tonesOpen}
+        <div id="ruf-tones" class:blocked={held}>
+          {#if !canSendTone && held}<p class="tone-hint" role="status">
+              {$t("phone.call.tones_paused")}
+            </p>{/if}
+          <DtmfPad
+            disabled={!canSendTone}
+            onsend={(digit) => onsenddtmf(call.id, digit)}
+          />
+        </div>
+      {:else if transferOpen && !other}
+        <form id="ruf-destination" onsubmit={(event) => event.preventDefault()}>
+          <label class="sr-only" for="transfer-target">
+            {$t("phone.call.target")}
+          </label>
+          <div class="dest-field">
+            <Icon name="search" size={15} />
+            <input
+              id="transfer-target"
+              type="text"
+              bind:this={targetInput}
+              bind:value={target}
+              maxlength="128"
+              placeholder={$t("phone.call.search_placeholder")}
+              disabled={!canChange}
+              autocapitalize="off"
+              spellcheck="false"
+              autocomplete="off"
+              aria-invalid={!!targetError}
+              aria-describedby={targetError ? "dest-error" : "dest-help"}
+              oninput={editTarget}
+            />
+            {#if target}<button
+                class="icon-button"
+                disabled={!canChange}
+                type="button"
+                aria-label={$t("phone.call.clear_target")}
+                onclick={() => chooseNumber("")}
+              >
+                <Icon name="close" size={16} />
+              </button>{/if}
+          </div>
+          {#if targetError}<p class="field-error" role="alert" id="dest-error">
+              {$text(targetError)}
+            </p>{/if}
+          {#if contactsError}<p role="status">{$text(contactsError)}</p>
+          {:else if contactsLoading}<p role="status">
               {$t("phone.call.contacts_loading")}
             </p>
-          {:else if contactsError}<p role="status">{$text(contactsError)}</p>
-          {:else if contacts?.permission !== "authorized"}<p>
+          {:else if contacts?.permission !== "authorized"}<p role="status">
               {$t("phone.call.contacts_denied")}
             </p>
-          {:else}
-            <label class="sr-only" for="transfer-contact-search"
-              >{$t("phone.call.search_contact")}</label
-            >
-            <input
-              id="transfer-contact-search"
-              type="search"
-              placeholder={$t("phone.call.search_placeholder")}
-              bind:value={query}
-            />
-            <ul>
-              {#each results as contact (contact.id)}{#each contact.phones as phone}<li
-                  >
+          {:else if exact || extension}
+            <p class="dest-summary" role="status">
+              {exact?.name ?? extension?.name}
+              {#if extension}
+                · {blfLabels[extension.state]}{/if}
+            </p>
+          {:else if results.length}
+            <ul class="dest-results">
+              {#each results as contact (contact.id)}
+                {#each contact.phones as phone}
+                  <li>
                     <button
-                      class="text-button"
                       type="button"
-                      disabled={!phone.destination || !canChange}
+                      disabled={!canChange || !phone.destination}
                       onclick={() => {
-                        if (phone.destination) {
-                          target = phone.destination;
-                          targetError = "";
-                          targetInput?.focus();
-                        }
-                      }}>{contact.name} · {phone.label}: {phone.number}</button
+                        if (phone.destination) chooseNumber(phone.destination);
+                      }}
                     >
-                  </li>{/each}{/each}
+                      <strong>{contact.name}</strong><span>
+                        {phone.label} · {phone.number}
+                      </span>
+                    </button>
+                  </li>
+                {/each}
+              {/each}
             </ul>
-            {#if !results.length}<p>{$t("phone.call.no_contact")}</p>{/if}
+          {:else if target.trim() && !normal}<p role="status">
+              {$t("phone.call.no_contact")}
+            </p>
           {/if}
+          <p
+            id="dest-help"
+            class:sr-only={!!showError || pending || !!targetError}
+          >
+            {$t("phone.call.transfer_hint")}
+          </p>
+          <div class="join-actions">
+            <button
+              type="button"
+              class="secondary-button"
+              disabled={!canChange ||
+                !target.trim() ||
+                (!normal && results.length > 0)}
+              onclick={() => submitTarget(false)}
+            >
+              {$t("phone.call.direct_transfer")}
+            </button>
+            <button
+              type="button"
+              class="primary-button"
+              disabled={!canChange ||
+                !target.trim() ||
+                (!normal && results.length > 0)}
+              onclick={() => submitTarget(true)}
+            >
+              {$t("phone.call.start_consultation")}
+            </button>
+          </div>
+        </form>
+      {:else if other && child}
+        {@const otherNum = other.destination ?? other.caller?.number}
+        <div class="second">
+          <div class="sub-heading">
+            {other.consultation
+              ? $t("phone.call.consultation")
+              : $t("phone.call.original")} · {accountLabel(other)}
+          </div>
+          <div class="second-line">
+            <strong dir="auto">
+              {peer(other)}
+            </strong>{#if otherNum && otherNum !== peer(other)}<span>
+                {otherNum}
+              </span>{/if}
+          </div>
+          <p>
+            {holdLabel(other)}{other.muted
+              ? " · " + $t("phone.call.muted")
+              : ""}
+          </p>
         </div>
+        <div class="pair-actions">
+          <button
+            class="primary-button"
+            type="button"
+            disabled={!canChange || !calls.every(established)}
+            onclick={() => oncompletetransfer(child.id)}
+          >
+            <Icon name="link" size={16} />{$t("phone.call.complete_transfer")}
+          </button>
+          <button
+            class="secondary-button"
+            type="button"
+            disabled={!canChange}
+            onclick={() => oncancelconsult(child.id)}
+          >
+            {$t("phone.call.cancel_consultation")}
+          </button>
+        </div>
+      {:else if owner?.monitoredExtensions?.length}
+        <div class="sub-heading ext-heading">
+          <span>{$t("phone.blf.title")}</span>
+          {#if active}<span>{$t("phone.call.as_target")}</span>{/if}
+        </div>
+        <ul class="team">
+          {#each owner.monitoredExtensions as ext (ext.extension)}
+            <li>
+              <button
+                type="button"
+                disabled={!availableActions().transfer}
+                onclick={() => chooseTarget(ext.extension)}
+              >
+                <span class="presence" data-value={ext.state}></span>
+                <strong>{ext.name || ext.extension}</strong>
+                {#if ext.name}<span>{ext.extension}</span>{/if}
+                <span class="reach">{blfLabels[ext.state]}</span>
+                {#if active}<Icon name="chevronRight" size={14} />{/if}
+              </button>
+            </li>
+          {/each}
+        </ul>
       {/if}
-      <div class="transfer-actions">
-        <button
-          class="secondary-button"
-          type="button"
-          disabled={!canChange}
-          onclick={() => submitTarget(false)}
-          >{$t("phone.call.direct_transfer")}</button
-        >
-        <button
-          class="primary-button"
-          type="button"
-          disabled={!canChange}
-          onclick={() => submitTarget(true)}
-          >{$t("phone.call.start_consultation")}</button
-        >
-        <button class="text-button" type="button" onclick={closeTransfer}
-          >{$t("phone.call.close_transfer")}</button
-        >
-      </div>
-    </form>
-  {/if}
+    {/if}
+  </div>
 </section>

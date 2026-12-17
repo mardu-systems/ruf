@@ -2,7 +2,7 @@ import { formatMessage, getLocale, message, type MessageValue } from "./i18n";
 import type { AppLocale } from "./generated/AppInfo";
 import type { SettingsSection } from "./api";
 export const settingsSections = [
-  { id: "general", label: message("navigation.general"), icon: "settings" },
+  { id: "general", label: message("navigation.general"), icon: "sliders" },
   {
     id: "accounts",
     label: message("navigation.sip_accounts"),
@@ -12,18 +12,18 @@ export const settingsSections = [
   {
     id: "notifications",
     label: message("navigation.notifications"),
-    icon: "info",
+    icon: "bell",
   },
   {
     id: "contacts",
     label: message("navigation.contacts_history"),
     icon: "contacts",
   },
-  { id: "privacy", label: message("navigation.privacy"), icon: "info" },
+  { id: "privacy", label: message("navigation.privacy"), icon: "shield" },
   {
     id: "diagnostics",
     label: message("navigation.diagnostics_help"),
-    icon: "settings",
+    icon: "pulse",
   },
   { id: "about", label: message("navigation.about_ruf"), icon: "info" },
 ] as const;
@@ -38,6 +38,12 @@ type LocalizedSettingResult = Omit<SettingResult, "label" | "terms"> & {
   terms: MessageValue;
 };
 const fields: LocalizedSettingResult[] = [
+  {
+    section: "general",
+    target: "phone-window",
+    label: message("settings.phone_window"),
+    terms: message("navigation.window_terms"),
+  },
   {
     section: "general",
     target: "language-preference",

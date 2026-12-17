@@ -105,7 +105,28 @@ export function dialSuggestions(
   number: string,
   numberRegion: string | null = defaultNumberRegion,
   language: AppLocale = getLocale(),
+  favoritesFirst = true,
 ): DialSuggestion[] {
+  if (!number.trim() || /\p{L}/u.test(number)) {
+    const choices: DialSuggestion[] = [];
+    for (const contact of searchContacts(
+      contacts,
+      number,
+      false,
+      favoritesFirst,
+      numberRegion,
+      language,
+    )) {
+      const seen = new Set<string>();
+      for (const phone of contact.phones) {
+        if (!phone.destination || seen.has(phone.destination)) continue;
+        seen.add(phone.destination);
+        choices.push({ contact, phone });
+        if (choices.length === 3) return choices;
+      }
+    }
+    return choices;
+  }
   const query = normalizeDialNumber(number);
   if (!query || query.replace(/\D/g, "").length < 3) return [];
   const prefix = numberKey(query, numberRegion, true);
@@ -124,7 +145,9 @@ export function dialSuggestions(
     .sort(
       (a, b) =>
         Number(b.exactMatch) - Number(a.exactMatch) ||
-        Number(b.contact.favorite) - Number(a.contact.favorite) ||
+        (favoritesFirst
+          ? Number(b.contact.favorite) - Number(a.contact.favorite)
+          : 0) ||
         a.contact.name.localeCompare(b.contact.name, language),
     );
   const suggestions: DialSuggestion[] = [];

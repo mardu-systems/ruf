@@ -44,6 +44,10 @@ the owned token; engine shutdown also releases all resources. Tokens are opaque
 canonical nonzero decimal strings, unique across engine recreation in the
 process; clients must not manufacture or numerically interpret them.
 
+On manual stop, the settings window clears the running status immediately.
+It shows completion after `stop_audio_test` succeeds or a stop error on failure.
+A late response cannot overwrite the status of a newer test.
+
 Missing required arguments and unknown test kinds are rejected by IPC
 deserialization. Invalid devices or malformed owner tokens return `invalidInput`.
 Both test commands use the existing phone session and can restore saved accounts;

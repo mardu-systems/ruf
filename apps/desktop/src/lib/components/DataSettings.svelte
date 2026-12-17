@@ -110,9 +110,9 @@
     </div>
     <div class="setting-row">
       <div class="setting-description">
-        <label for="match-national-numbers"
-          >{$t("settings.match_national_numbers")}</label
-        >
+        <label for="match-national-numbers">
+          {$t("settings.match_national_numbers")}
+        </label>
         <p id="match-national-numbers-help">
           {$t("settings.match_national_numbers_help")}
         </p>
@@ -177,19 +177,30 @@
       <select
         id="history-retention"
         bind:value={value.history.retentionDays}
-        onchange={() => (confirmRetention = false)}
-        ><option value={null}>{$t("settings.unlimited")}</option><option
-          value={30}>{$t("settings.retention_30")}</option
-        ><option value={90}>{$t("settings.retention_90")}</option><option
-          value={365}>{$t("settings.retention_365")}</option
-        ></select
+        onchange={() => {
+          confirmRetention = false;
+          void tick().then(() =>
+            document
+              .getElementById("confirm-retention")
+              ?.closest(".setting-row")
+              ?.scrollIntoView({ block: "nearest" }),
+          );
+        }}
       >
+        <option value={null}>{$t("settings.unlimited")}</option><option
+          value={30}
+        >
+          {$t("settings.retention_30")}
+        </option><option value={90}>
+          {$t("settings.retention_90")}
+        </option><option value={365}>{$t("settings.retention_365")}</option>
+      </select>
     </div>
-    {#if retentionShortened}<div class="setting-row">
+    {#if retentionShortened}<div class="setting-row retention-warning">
         <div class="setting-description">
-          <label for="confirm-retention"
-            >{$t("settings.confirm_retention")}</label
-          >
+          <label for="confirm-retention">
+            {$t("settings.confirm_retention")}
+          </label>
           <p>
             {$t("settings.confirm_retention_help")}
           </p>
@@ -209,13 +220,19 @@
           class="text-button"
           type="button"
           disabled={!dirty}
-          onclick={ondiscard}>{$t("settings.discard")}</button
-        ><button
+          onclick={ondiscard}
+        >
+          {$t("settings.discard")}
+        </button><button
           class="primary-button"
           type="button"
-          disabled={!dirty || (callActive && recordingDirty)}
-          onclick={onsave}>{$t("settings.save_data")}</button
+          disabled={!dirty ||
+            (callActive && recordingDirty) ||
+            (retentionShortened && !confirmRetention)}
+          onclick={onsave}
         >
+          {$t("settings.save_data")}
+        </button>
       </div>
     </div>
   </fieldset>{/if}
@@ -236,14 +253,16 @@
         bind:this={cancelButton}
         disabled={clearing}
         onclick={() => void showClearConfirmation(false)}
-        >{$t("settings.cancel")}</button
-      ><button
+      >
+        {$t("settings.cancel")}
+      </button><button
         type="button"
         class="danger-button"
         disabled={clearDisabled || clearing}
         onclick={() => void clear()}
-        >{$t("settings.clear_history_confirm")}</button
       >
+        {$t("settings.clear_history_confirm")}
+      </button>
     </div>
     {#if clearError}<p class="field-error" role="alert">
         {$text(clearError)}
@@ -255,8 +274,9 @@
     bind:this={clearButton}
     disabled={clearDisabled || clearing}
     onclick={() => void showClearConfirmation(true)}
-    >{$t("settings.clear_history_action")}</button
-  >{/if}
+  >
+    {$t("settings.clear_history_action")}
+  </button>{/if}
 {#if feedback}<p class="settings-feedback" role="status">
     {$text(feedback)}
   </p>{/if}

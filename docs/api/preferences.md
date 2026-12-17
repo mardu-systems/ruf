@@ -18,17 +18,27 @@ present and nullable in output. The UI sends the complete generated contract.
 Missing metadata returns the defaults below. Corrupt or unsupported metadata
 returns `storageFailure` and is preserved.
 
-| Output field                  | Default  | Meaning                                                                                                                                                                                              |
-| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `language`                    | `system` | `system`, `de` or `en`; omitted legacy input defaults to `system`, always present in output. Applies to both windows and native texts after successful saving. See [localization](localization.md).  |
-| `startHidden`                 | `true`   | Keep the phone hidden on login launches only. Manual launches stay visible.                                                                                                                          |
-| `showCallerInNotifications`   | `true`   | Include caller name/number in native notifications; false uses anonymous text. Does not change OS authorization or native ringing.                                                                   |
-| `contacts.favoritesFirst`     | `true`   | Sort existing favorite contacts first.                                                                                                                                                               |
-| `contacts.matchGermanNumbers` | `true`   | Enables matching national and international numbers for the configured dialing region. The existing field name is retained for compatibility. May be omitted in input and is present in output.      |
-| `contacts.numberRegion`       | `"DE"`   | Dialing region for national contact numbers. A supported two-letter uppercase region code, for example `"GB"` or `"IT"`. May be omitted in input and is present in output. Does not rewrite dialing. |
-| `contacts.showOrganization`   | `true`   | Show organization labels in contact lists. Does not fetch or change contacts.                                                                                                                        |
-| `history.recordingEnabled`    | `true`   | Collect metadata for future calls. This is not audio recording. Changes require an idle phone and preserve existing rows.                                                                            |
-| `history.retentionDays`       | `null`   | Unlimited, or exactly `30`, `90`, `365` days. Completed records are removed by start timestamp strictly before the UTC cutoff; in-progress records are always preserved.                             |
+| Output field                  | Default   | Meaning                                                                                                                                                                                              |
+| ----------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `language`                    | `system`  | `system`, `de` or `en`; omitted legacy input defaults to `system`, always present in output. Applies to both windows and native texts after successful saving. See [localization](localization.md).  |
+| `phoneWindow`                 | `compact` | `compact` or `wide`. Optional on input for legacy clients and stored metadata. Always present in output.                                                                                             |
+| `startHidden`                 | `true`    | Keep the phone hidden on login launches only. Manual launches stay visible.                                                                                                                          |
+| `showCallerInNotifications`   | `true`    | Include caller name/number in native notifications; false uses anonymous text. Does not change OS authorization or native ringing.                                                                   |
+| `contacts.favoritesFirst`     | `true`    | Sort existing favorite contacts first.                                                                                                                                                               |
+| `contacts.matchGermanNumbers` | `true`    | Enables matching national and international numbers for the configured dialing region. The existing field name is retained for compatibility. May be omitted in input and is present in output.      |
+| `contacts.numberRegion`       | `"DE"`    | Dialing region for national contact numbers. A supported two-letter uppercase region code, for example `"GB"` or `"IT"`. May be omitted in input and is present in output. Does not rewrite dialing. |
+| `contacts.showOrganization`   | `true`    | Show organization labels in contact lists. Does not fetch or change contacts.                                                                                                                        |
+| `history.recordingEnabled`    | `true`    | Collect metadata for future calls. This is not audio recording. Changes require an idle phone and preserve existing rows.                                                                            |
+| `history.retentionDays`       | `null`    | Unlimited, or exactly `30`, `90`, `365` days. Completed records are removed by start timestamp strictly before the UTC cutoff; in-progress records are always preserved.                             |
+
+The phone starts at 340 × 500 logical pixels in compact mode or requests
+900 × 648 in wide mode. A successful save that changes `phoneWindow` requests
+the corresponding size for the main window. The OS may constrain the size.
+A successful response confirms persistence only. Other saves preserve manual
+resizing. The phone shows contacts or history alongside the dialer at widths of
+660 CSS pixels or more. Resizing by hand never changes the saved preference.
+An omitted mode resolves to `compact`. Null and unknown values fail deserialization
+before the command runs.
 
 Unsupported region codes, invalid retention values and shortening retention that would delete existing
 completed records without `confirmHistoryDeletion: true` return `invalidInput`.

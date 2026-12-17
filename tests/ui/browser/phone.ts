@@ -164,6 +164,7 @@ export default async function phoneRegressions(
         if (command === "get_preferences")
           return {
             language: "system",
+            phoneWindow: "compact",
             startHidden: true,
             showCallerInNotifications: true,
             contacts: {
@@ -424,8 +425,7 @@ export default async function phoneRegressions(
       if (
         !(await page
           .getByRole("button", {
-            name: "Empfang anrufen, Nebenstelle 1001, Klingelt",
-            exact: true,
+            name: /Empfang.*1001.*Klingelt/,
           })
           .isDisabled())
       )
@@ -956,6 +956,7 @@ export default async function phoneRegressions(
           f.state.call = "held";
           f.emit();
           f.state.call = "active";
+          f.state.calls![0]!.remoteHeld = false;
           f.emit();
         });
         await page.getByText("Gespräch läuft", { exact: true }).waitFor();
@@ -1249,7 +1250,8 @@ export default async function phoneRegressions(
               ),
             ].some(
               (button) =>
-                button.textContent.trim() === action && !button.disabled,
+                (button.querySelector("span") ?? button).textContent.trim() ===
+                  action && !button.disabled,
             ),
           action,
         );

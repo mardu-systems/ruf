@@ -7,6 +7,7 @@
   let {
     contact,
     expanded,
+    transferMode = false,
     canDial,
     favoriteBusy,
     showOrganization = true,
@@ -17,6 +18,7 @@
   }: {
     contact: Contact;
     expanded: boolean;
+    transferMode?: boolean;
     canDial: boolean;
     favoriteBusy: boolean;
     showOrganization?: boolean;
@@ -68,11 +70,16 @@
             { name: contact.name, count: contact.phones.length },
           )
         : first
-          ? $t("phone.contacts.call_number", {
-              name: contact.name,
-              label: first.label,
-              number: first.number,
-            })
+          ? transferMode
+            ? $t("phone.contacts.transfer_to", {
+                name: contact.name,
+                number: first.number,
+              })
+            : $t("phone.contacts.call_number", {
+                name: contact.name,
+                label: first.label,
+                number: first.number,
+              })
           : $t("phone.contacts.named_no_number", { name: contact.name })}
       onclick={() => {
         if (multiple) onexpand();
@@ -87,16 +94,18 @@
             ? $t("phone.contacts.numbers", { count: contact.phones.length })
             : (first?.number ?? $t("phone.contacts.no_number"))}
         </span>
-        {#if first && !multiple && !first.destination}<span class="unavailable"
-            >{$t("phone.contacts.not_dialable")}</span
-          >{/if}
+        {#if first && !multiple && !first.destination}<span class="unavailable">
+            {$t("phone.contacts.not_dialable")}
+          </span>{/if}
       </span>
       {#if first}<Icon
           name={multiple
             ? expanded
               ? "chevronDown"
               : "chevronRight"
-            : "phone"}
+            : transferMode
+              ? "transfer"
+              : "phone"}
           size={15}
         />{/if}
     </button>
@@ -106,8 +115,10 @@
       aria-label={$t("phone.contacts.details", { name: contact.name })}
       aria-expanded={expanded}
       aria-controls={expanded ? numbersId : undefined}
-      onclick={onexpand}><Icon name="info" size={15} /></button
+      onclick={onexpand}
     >
+      <Icon name="info" size={15} />
+    </button>
     <button
       class="icon-button favorite-button"
       class:is-favorite={contact.favorite}
@@ -138,24 +149,29 @@
             class="contact-number"
             type="button"
             disabled={!canDial || !phone.destination}
-            aria-label={$t("phone.contacts.call_number", {
-              name: contact.name,
-              label: phone.label,
-              number: phone.number,
-            })}
+            aria-label={transferMode
+              ? $t("phone.contacts.transfer_to", {
+                  name: contact.name,
+                  number: phone.number,
+                })
+              : $t("phone.contacts.call_number", {
+                  name: contact.name,
+                  label: phone.label,
+                  number: phone.number,
+                })}
             onclick={() => {
               if (canDial && phone.destination) oncall(phone.destination);
             }}
           >
-            <span class="number-copy"
-              ><span class="phone-label">{phone.label}</span><span
-                >{phone.number}</span
-              >
-              {#if !phone.destination}<span class="unavailable"
-                  >{$t("phone.contacts.not_dialable")}</span
-                >{/if}</span
-            >
-            <Icon name="phone" size={15} />
+            <span class="number-copy">
+              <span class="phone-label">{phone.label}</span><span>
+                {phone.number}
+              </span>
+              {#if !phone.destination}<span class="unavailable">
+                  {$t("phone.contacts.not_dialable")}
+                </span>{/if}
+            </span>
+            <Icon name={transferMode ? "transfer" : "phone"} size={15} />
           </button>
           <button
             class="text-button copy-number"
@@ -166,10 +182,11 @@
               number: phone.number,
             })}
             onclick={() => void copyNumber(phone.number, index)}
-            >{copiedIndex === index
-              ? $t("phone.common.copied")
-              : $t("phone.common.copy")}</button
           >
+            {copiedIndex === index
+              ? $t("phone.common.copied")
+              : $t("phone.common.copy")}
+          </button>
         </div>
       {/each}
       {#if contact.phones.length === 0}<p class="contact-note">
@@ -184,17 +201,19 @@
           })}
           disabled={!contact.phones.some((phone) => phone.destination)}
           onclick={() => onhistory(contact)}
-          >{$t("phone.contacts.call_history")}</button
-        ><button
+        >
+          {$t("phone.contacts.call_history")}
+        </button><button
           class="text-button"
           type="button"
           onclick={() => void openSource()}
-          >{$t("phone.contacts.open_source")}</button
         >
+          {$t("phone.contacts.open_source")}
+        </button>
       </div>
-      {#if copiedIndex !== null}<span class="sr-only" role="status"
-          >{$t("phone.contacts.copied")}</span
-        >{/if}
+      {#if copiedIndex !== null}<span class="sr-only" role="status">
+          {$t("phone.contacts.copied")}
+        </span>{/if}
       {#if actionError}<p class="contact-note contact-error" role="alert">
           {$text(actionError)}
         </p>{/if}

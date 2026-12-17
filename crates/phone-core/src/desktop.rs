@@ -64,6 +64,26 @@ mod preferences_tests {
     }
 
     #[test]
+    fn legacy_window_mode_defaults_to_compact_and_unknown_modes_fail() {
+        let mut value = serde_json::to_value(AppPreferences::default()).unwrap();
+        assert_eq!(
+            value
+                .as_object_mut()
+                .unwrap()
+                .remove("phoneWindow")
+                .unwrap(),
+            "compact"
+        );
+        let old: AppPreferences = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(old.phone_window, PhoneWindowMode::Compact);
+        value["phoneWindow"] = "wide".into();
+        let wide: AppPreferences = serde_json::from_value(value.clone()).unwrap();
+        assert_eq!(wide.phone_window, PhoneWindowMode::Wide);
+        value["phoneWindow"] = "other".into();
+        assert!(serde_json::from_value::<AppPreferences>(value).is_err());
+    }
+
+    #[test]
     fn preferences_default_preserves_behavior_and_retention_is_bounded() {
         let defaults = AppPreferences::default();
         assert!(defaults.start_hidden);
@@ -97,10 +117,25 @@ mod preferences_tests {
     }
 }
 
+/// Preferred phone window size at startup and when applying a new choice.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub enum PhoneWindowMode {
+    /// Small phone with tab navigation.
+    #[default]
+    Compact,
+    /// Phone alongside contacts or history when space permits.
+    Wide,
+}
+
 /// Local display, login-launch and call-history preferences. Contains no credentials.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AppPreferences {
+    /// Legacy preferences default to the compact phone.
+    #[serde(default)]
+    #[ts(optional = false)]
+    pub phone_window: PhoneWindowMode,
     /// Hide the phone window on login launches only; manual launches remain visible.
     pub start_hidden: bool,
     /// Display-language preference. Omitted legacy input defaults to system; output is required.
@@ -117,6 +152,7 @@ pub struct AppPreferences {
 impl Default for AppPreferences {
     fn default() -> Self {
         Self {
+            phone_window: PhoneWindowMode::Compact,
             start_hidden: true,
             language: LanguagePreference::System,
             show_caller_in_notifications: true,

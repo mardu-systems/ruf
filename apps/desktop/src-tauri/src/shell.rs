@@ -73,6 +73,11 @@ pub(crate) fn setup(app: &mut tauri::App) -> tauri::Result<()> {
         })
         .build(app)?;
     app.on_menu_event(|app, event| dispatch(app, event.id().as_ref()));
+    if let Ok(preferences) = crate::preferences::load(app.handle())
+        && preferences.phone_window == phone_core::PhoneWindowMode::Wide
+    {
+        crate::preferences::size_phone(app.handle(), preferences.phone_window);
+    }
     let hidden = desktop::start_hidden(app.handle(), &std::env::args().collect::<Vec<_>>());
     if hidden {
         sync_activation(app.handle());

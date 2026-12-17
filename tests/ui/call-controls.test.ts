@@ -60,6 +60,7 @@ function panel(current = call(), calls = [current]) {
       elapsed: "02:00",
       busy: false,
       compact: false,
+      onexpand() {},
       onanswer() {},
       onhangup() {},
       async onmute() {
@@ -78,8 +79,9 @@ test("confirmed local and remote hold remain separate", () => {
   const body = panel(
     call({ localHeld: true, remoteHeld: true, state: "held" }),
   );
-  expect(body).toContain("Von dir gehalten");
-  expect(body).toContain("Gegenstelle hält");
+  expect(body).toContain("Beidseitig gehalten");
+  expect(panel(call({ localHeld: true }))).toContain("Von dir gehalten");
+  expect(panel(call({ remoteHeld: true }))).toContain("Gegenstelle hält");
   expect(body).toContain("Fortsetzen");
 });
 test("pending renegotiation has honest status and retains mute/hangup", () => {
@@ -89,7 +91,7 @@ test("pending renegotiation has honest status and retains mute/hangup", () => {
     /aria-pressed="false"[^>]*>[^<]*Stummschalten|Stummschalten/,
   );
   expect(body).toContain("Auflegen");
-  expect(body).toMatch(/disabled[^>]*>Halten/);
+  expect(body).toMatch(/disabled[^>]*>(?:(?!<\/button>)[\s\S])*?Halten/);
 });
 test("mute only changes after native confirmation", () => {
   expect(panel(call({ muted: true }))).toContain("Mikrofon einschalten");
@@ -114,7 +116,9 @@ test("dialing consultation permits return but cannot complete transfer", () => {
   });
   const body = panel(child, [original, child]);
   expect(body).toContain("Rückfrage abbrechen");
-  expect(body).toMatch(/disabled[^>]*>Vermittlung abschließen/);
+  expect(body).toMatch(
+    /disabled[^>]*>(?:(?!<\/button>)[\s\S])*?Vermittlung abschließen/,
+  );
 });
 for (const [security, text] of [
   [
@@ -222,6 +226,7 @@ test("single dialog names its owner independently of outgoing selection", () => 
       elapsed: "00:01",
       busy: false,
       compact: false,
+      onexpand() {},
       onanswer() {},
       onhangup() {},
       async onmute() {

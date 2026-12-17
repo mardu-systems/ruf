@@ -65,7 +65,12 @@ be dismissed for that exact failure. A retained `transferSucceeded` event confir
 terminal success even if both dialogs disappear between reads.
 
 Contact targets use read-only already-authorized `get_contacts` results and exact
-non-null `ContactPhone.destination`; opening the form never requests permission.
+non-null `ContactPhone.destination`. Opening the form never requests permission.
+The destination field accepts contact searches and numbers. Choosing an entry in
+the field, in Contacts during an eligible call, or in the monitored extension list
+only fills the draft. The user must explicitly start consultation or direct
+transfer. During consultation the second dialog and its actions replace the
+destination form. A failed transfer preserves the destination for correction.
 Native [account security](account-security.md) observations alone drive the call
 badge; saved preferences and registration cannot prove encrypted media.
 

@@ -29,6 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         phone_core::MediaProtection::decl(&config),
         phone_core::CallSecurity::decl(&config),
         AppPreferences::decl(&config),
+        phone_core::PhoneWindowMode::decl(&config),
         phone_core::LanguagePreference::decl(&config),
         phone_core::AppLocale::decl(&config),
         phone_core::LocalizationState::decl(&config),

@@ -27,19 +27,21 @@
   let {
     focusSearchRequest = 0,
     searchQuery = null,
+    transferMode = false,
     canDial,
     callHint,
     oncall,
     onhistory,
-    focusId = null,
+    focusRequest = null,
   }: {
     focusSearchRequest?: number;
     searchQuery?: string | null;
+    transferMode?: boolean;
     canDial: boolean;
     callHint: MessageValue;
     oncall: (destination: string) => void;
     onhistory: (contact: Contact) => void;
-    focusId?: string | null;
+    focusRequest?: { id: string } | null;
   } = $props();
 
   let snapshot = $state<ContactsSnapshot | null>(null);
@@ -74,7 +76,7 @@
   });
   let mounted = false;
   let requestId = 0;
-  let appliedFocus: string | null = null;
+  let appliedFocus: typeof focusRequest = null;
   const permission = $derived(snapshot?.permission);
   const accessible = $derived(permission === "authorized");
   const results = $derived(
@@ -127,17 +129,14 @@
   }
 
   $effect(() => {
-    const id = focusId;
+    const request = focusRequest;
+    if (!request || request === appliedFocus) return;
+    const { id } = request;
     const contacts =
       snapshot?.permission === "authorized" ? snapshot.contacts : [];
-    if (!id) {
-      appliedFocus = null;
-      return;
-    }
-    if (id === appliedFocus || !contacts.some((contact) => contact.id === id))
-      return;
+    if (!contacts.some((contact) => contact.id === id)) return;
     untrack(() => {
-      appliedFocus = id;
+      appliedFocus = request;
       query = "";
       favoritesOnly = false;
       const index = searchContacts(
@@ -151,7 +150,7 @@
       limit = Math.max(50, index + 1);
       expandedId = id;
       void tick().then(() => {
-        if (!mounted) return;
+        if (!mounted || request !== focusRequest) return;
         const row = [
           ...panel.querySelectorAll<HTMLElement>("[data-contact-id]"),
         ].find((element) => element.dataset.contactId === id);
@@ -285,20 +284,22 @@
 >
   <div class="contacts-heading">
     <h1 id="contacts-heading">{$t("phone.contacts.title")}</h1>
-    {#if accessible}<span class="contacts-count" role="status"
-        >{results.length}
-        <span class="sr-only"
-          >{$t("phone.contacts.count_label", { count: results.length })}</span
-        ></span
-      >{/if}
+    {#if accessible}<span class="contacts-count" role="status">
+        {results.length}
+        <span class="sr-only">
+          {$t("phone.contacts.count_label", { count: results.length })}
+        </span>
+      </span>{/if}
     {#if desktop && accessible}<button
         class="icon-button refresh-contacts"
         type="button"
         aria-label={$t("phone.contacts.refresh")}
         title={$t("phone.contacts.refresh")}
         disabled={refreshing || !!savingFavorite}
-        onclick={() => void refresh()}><Icon name="refresh" size={15} /></button
-      >{/if}
+        onclick={() => void refresh()}
+      >
+        <Icon name="refresh" size={15} />
+      </button>{/if}
   </div>
   {#if preferencesError}<p class="contacts-note" role="status">
       {$text(preferencesError)}
@@ -321,8 +322,10 @@
         class="secondary-button"
         type="button"
         disabled={refreshing}
-        onclick={() => void refresh()}>{$t("phone.common.retry")}</button
+        onclick={() => void refresh()}
       >
+        {$t("phone.common.retry")}
+      </button>
     </div>
   {:else if !snapshot}
     <p class="contacts-note" role="status">{$t("phone.contacts.loading")}</p>
@@ -335,8 +338,10 @@
         class="primary-button"
         type="button"
         disabled={refreshing}
-        onclick={() => void refresh(true)}>{$t("phone.contacts.allow")}</button
+        onclick={() => void refresh(true)}
       >
+        {$t("phone.contacts.allow")}
+      </button>
       <p class="privacy-note">{$t("phone.contacts.privacy_hint")}</p>
     </div>
   {:else if permission === "denied" || permission === "restricted"}
@@ -357,14 +362,17 @@
         type="button"
         disabled={refreshing}
         onclick={() => void openPrivacy()}
-        >{$t("phone.contacts.open_settings")}</button
       >
+        {$t("phone.contacts.open_settings")}
+      </button>
       <button
         class="text-button"
         type="button"
         disabled={refreshing}
-        onclick={() => void refresh()}>{$t("phone.contacts.recheck")}</button
+        onclick={() => void refresh()}
       >
+        {$t("phone.contacts.recheck")}
+      </button>
     </div>
   {:else if accessible}
     <div class="contacts-tools">
@@ -395,8 +403,10 @@
           favoritesOnly = !favoritesOnly;
           limit = 50;
           expandedId = null;
-        }}><Icon name="star" size={16} /></button
+        }}
       >
+        <Icon name="star" size={16} />
+      </button>
     </div>
     {#if !canDial}<p class="contacts-note call-hint">{$text(callHint)}</p>{/if}
     {#if favoriteError}<p class="contacts-note contacts-error" role="alert">
@@ -429,13 +439,16 @@
               query = "";
               favoritesOnly = false;
               limit = 50;
-            }}>{$t("phone.contacts.show_all")}</button
-          >{/if}
+            }}
+          >
+            {$t("phone.contacts.show_all")}
+          </button>{/if}
       </div>
     {:else}
       <ul class="contact-list" aria-label={$t("phone.contacts.list")}>
         {#each visible as contact (contact.id)}
           <ContactRow
+            {transferMode}
             {contact}
             showOrganization={preferences.showOrganization}
             {canDial}
@@ -452,8 +465,10 @@
       {#if results.length > limit}<button
           class="secondary-button more-contacts"
           type="button"
-          onclick={() => (limit += 50)}>{$t("phone.contacts.more")}</button
-        >{/if}
+          onclick={() => (limit += 50)}
+        >
+          {$t("phone.contacts.more")}
+        </button>{/if}
     {/if}
   {/if}
 </section>

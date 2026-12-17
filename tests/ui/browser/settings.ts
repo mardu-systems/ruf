@@ -119,6 +119,7 @@ export default async function settingsRegressions(
       desktop,
       preferences: {
         language: "system",
+        phoneWindow: "compact",
         startHidden: true,
         showCallerInNotifications: true,
         contacts: {
@@ -465,6 +466,7 @@ export default async function settingsRegressions(
     window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener() {} };
   });
   if (englishSmoke) return englishSmoke(page, "settings", baseUrl);
+  await page.setViewportSize({ width: 900, height: 660 });
   const failures: string[] = [];
   const check = async (
     name: string,
@@ -485,10 +487,36 @@ export default async function settingsRegressions(
       );
     }
   };
+  await check("window mode remains a draft until saved", "", async () => {
+    await page.getByRole("button", { name: "Allgemein", exact: true }).click();
+    const compact = page.locator("#phone-window");
+    const wide = page.locator("#wide-window");
+    if (!(await compact.isChecked()))
+      throw Error("Compact must be selected by default");
+    await wide.check();
+    await page.getByRole("button", { name: "Verwerfen", exact: true }).click();
+    if (!(await compact.isChecked()))
+      throw Error("Discard did not restore the window size");
+    await wide.check();
+    if (
+      await page.evaluate(
+        () => window.__settingsTest.preferences.phoneWindow !== "compact",
+      )
+    )
+      throw Error("Window changed before saving");
+    await page.keyboard.press("Control+s");
+    await page.waitForFunction(
+      () => window.__settingsTest.preferences.phoneWindow === "wide",
+    );
+    await page.getByRole("button", { name: "Ton", exact: true }).click();
+    await page.getByRole("button", { name: "Allgemein", exact: true }).click();
+    if (!(await wide.isChecked())) throw Error("Saved window mode was lost");
+  });
   await check(
     "BLF drafts validate duplicates, survive navigation and submit only configuration",
     "",
     async () => {
+      await page.locator(".extension-editor summary").click();
       await page
         .getByRole("button", { name: "Nebenstelle hinzufügen", exact: true })
         .click();
@@ -568,6 +596,7 @@ export default async function settingsRegressions(
         ];
         fixture.emit(fixture.snapshot);
       });
+      await page.locator(".extension-editor summary").click();
       await page
         .getByLabel("Anzeigename 1 (optional)", { exact: true })
         .waitFor();
@@ -638,6 +667,7 @@ export default async function settingsRegressions(
           "Windows microphone settings action did not reach native IPC",
         );
       await page.getByRole("button", { name: "Ton", exact: true }).click();
+      await page.locator(".audio-checks summary").click();
       await page
         .getByText("Standardkommunikationsgerät", { exact: false })
         .waitFor();
@@ -2348,13 +2378,15 @@ export default async function settingsRegressions(
       await page
         .getByLabel("Aufbewahrung", { exact: true })
         .selectOption({ label: "30 Tage" });
-      await page
-        .getByRole("button", {
-          name: "Anzeige & Verlauf speichern",
-          exact: true,
-        })
-        .click();
-      await page.getByRole("alert").waitFor();
+      if (
+        await page
+          .getByRole("button", {
+            name: "Anzeige & Verlauf speichern",
+            exact: true,
+          })
+          .isEnabled()
+      )
+        throw Error("Saving shorter retention must require confirmation");
       await page
         .getByLabel("Löschung älterer Einträge bestätigen", { exact: true })
         .check();
@@ -2390,10 +2422,53 @@ export default async function settingsRegressions(
     },
   );
   await check(
+    "manual stop clears the running microphone status",
+    "",
+    async () => {
+      await page.evaluate(() => {
+        window.__settingsTest.microphonePermission = "authorized";
+      });
+      await page.getByRole("button", { name: "Ton", exact: true }).click();
+      const checks = page.locator(".audio-checks");
+      await checks.locator("summary").click();
+      await checks.getByRole("button", { name: "Mikrofon testen" }).click();
+      const status = checks.getByRole("status");
+      await status.filter({ hasText: "Mikrofontest läuft" }).waitFor();
+      await checks.getByRole("button", { name: "Audiotest stoppen" }).click();
+      await page.waitForFunction(
+        () => window.__settingsTest.snapshot.audioTest === null,
+      );
+      if ((await status.innerText()) !== "Audiotest beendet.")
+        throw Error("Stopped microphone test still reports running");
+    },
+  );
+  await check(
+    "collapsing audio tests stops the owned speaker test",
+    "",
+    async () => {
+      await page.getByRole("button", { name: "Ton", exact: true }).click();
+      const toggle = page.locator(".audio-checks summary");
+      await toggle.click();
+      await page
+        .getByRole("button", { name: "Lautsprecher testen", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Audiotest stoppen", exact: true })
+        .waitFor();
+      await toggle.click();
+      await page.waitForFunction(() =>
+        window.__settingsTest.commands.some(
+          (c) => c.command === "stop_audio_test" && c.args.id === "owned-test",
+        ),
+      );
+    },
+  );
+  await check(
     "late microphone permission cannot start capture after navigation",
     "",
     async () => {
       await page.getByRole("button", { name: "Ton", exact: true }).click();
+      await page.locator(".audio-checks summary").click();
       await page.evaluate(() => {
         window.__settingsTest.holdMicrophonePermission = true;
       });
@@ -2425,6 +2500,7 @@ export default async function settingsRegressions(
     "",
     async () => {
       await page.getByRole("button", { name: "Ton", exact: true }).click();
+      await page.locator(".audio-checks summary").click();
       await page
         .getByLabel("Lautsprecher", { exact: true })
         .selectOption("draft-output");

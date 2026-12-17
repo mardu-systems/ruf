@@ -103,21 +103,27 @@
             .filter(Boolean)
             .join(" ") || undefined}
           disabled={disabled || busy || devicesLoading}
-          ><option value="">{$t("settings.system_default")}</option
-          >{#each available as device}<option
+        >
+          <option value="">
+            {$t("settings.system_default")}
+          </option>{#each available as device}<option
               value={device.id}
               disabled={!device.selectable}
-              >{device.selectable
+            >
+              {device.selectable
                 ? device.name
                 : $t("settings.duplicate_device", {
                     name: device.name,
-                  })}</option
-            >{/each}{#if missing}<option value={value[row.key]} disabled
-              >{devices
+                  })}
+            </option>{/each}{#if missing}<option
+              value={value[row.key]}
+              disabled
+            >
+              {devices
                 ? $t("settings.unavailable")
-                : $t("settings.saved_device")}: {value[row.key]}</option
-            >{/if}</select
-        >{#if missing && devices}<p
+                : $t("settings.saved_device")}: {value[row.key]}
+            </option>{/if}
+        </select>{#if missing && devices}<p
             id={`${row.key}-missing`}
             class="field-error"
           >
@@ -139,10 +145,11 @@
       type="button"
       disabled={!nativeAvailable || busy || devicesLoading}
       onclick={onrefresh}
-      >{devicesLoading
-        ? $t("settings.devices_loading")
-        : $t("settings.refresh_devices")}</button
     >
+      {devicesLoading
+        ? $t("settings.devices_loading")
+        : $t("settings.refresh_devices")}
+    </button>
   </div>
   <h2 class="settings-group sound-group">{$t("settings.ringtone")}</h2>
   <div class="setting-row">
@@ -158,20 +165,22 @@
         type="checkbox"
         bind:checked={value.ringtoneEnabled}
         aria-describedby="ringtone-help"
-      /><span aria-hidden="true"
-        >{value.ringtoneEnabled ? $t("settings.on") : $t("settings.off")}</span
-      >
+      /><span aria-hidden="true">
+        {value.ringtoneEnabled ? $t("settings.on") : $t("settings.off")}
+      </span>
     </div>
   </div>
   <div class="setting-row">
     <div class="setting-description">
       <label for="ringtone-style">{$t("settings.ringtone")}</label>
     </div>
-    <select id="ringtone-style" bind:value={value.ringtone}
-      ><option value="classic">{$t("settings.ringtone_classic")}</option><option
-        value="soft">{$t("settings.ringtone_soft")}</option
-      ><option value="short">{$t("settings.ringtone_short")}</option></select
-    >
+    <select id="ringtone-style" bind:value={value.ringtone}>
+      <option value="classic">{$t("settings.ringtone_classic")}</option><option
+        value="soft"
+      >
+        {$t("settings.ringtone_soft")}
+      </option><option value="short">{$t("settings.ringtone_short")}</option>
+    </select>
   </div>
   <div class="setting-row">
     <div class="setting-description">
@@ -185,6 +194,7 @@
         min="0"
         max="100"
         step="1"
+        aria-valuetext={value.ringtoneVolume + " %"}
         bind:value={value.ringtoneVolume}
       /><output for="ringtone-volume">{value.ringtoneVolume} %</output>
     </div>
@@ -203,12 +213,13 @@
         aria-describedby="ringtone-preview-help"
         disabled={disabled || busy || devicesLoading}
         onclick={playing ? onstop : onpreview}
-        >{playing
-          ? $t("settings.stop_preview")
-          : $t("settings.preview_ringtone")}</button
-      ><span class="sound-preview-status" role="status"
-        >{playing ? $t("settings.preview_running") : ""}</span
       >
+        {playing
+          ? $t("settings.stop_preview")
+          : $t("settings.preview_ringtone")}
+      </button><span class="sound-preview-status" role="status">
+        {playing ? $t("settings.preview_running") : ""}
+      </span>
     </div>
   </div>
   <div class="settings-form-actions settings-save-bar">
@@ -222,14 +233,17 @@
         type="button"
         class="text-button"
         disabled={disabled || busy || !dirty}
-        onclick={ondiscard}>{$t("settings.discard")}</button
-      ><button
+        onclick={ondiscard}
+      >
+        {$t("settings.discard")}
+      </button><button
         class="primary-button"
         type="button"
         disabled={disabled || busy || !dirty || playing}
         onclick={onsave}
-        >{busy ? $t("settings.please_wait") : $t("settings.save_sound")}</button
       >
+        {busy ? $t("settings.please_wait") : $t("settings.save_sound")}
+      </button>
     </div>
   </div>
 </fieldset>

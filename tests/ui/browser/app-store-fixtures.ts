@@ -219,6 +219,7 @@ export function installAppStoreFixtures(version = "0.1.1") {
       if (command === "get_preferences")
         return {
           language: "system",
+          phoneWindow: "compact",
           startHidden: true,
           showCallerInNotifications: true,
           contacts: {
