@@ -79,6 +79,7 @@ try {
     timezoneId: "Europe/Berlin",
     reducedMotion: "reduce",
   });
+  await context.clock.setFixedTime(new Date("2026-12-17T13:32:00Z"));
   await context.addInitScript({
     content: `window.__rufTestLanguage = "en"; (${installAppStoreFixtures.toString()})(${JSON.stringify(version)});`,
   });
@@ -119,7 +120,13 @@ try {
       commands.some(
         (command) =>
           command.startsWith("request_") ||
-          ["dial", "answer", "start_audio_test"].includes(command),
+          [
+            "dial",
+            "answer",
+            "transfer_call",
+            "start_consultation",
+            "start_audio_test",
+          ].includes(command),
       )
     )
       throw new Error(`Unexpected permission/call/audio action in ${name}`);
@@ -138,43 +145,72 @@ try {
   await page.getByText("Registered", { exact: true }).waitFor();
   await page
     .getByRole("textbox", { name: "Number or extension", exact: true })
-    .fill("1201");
+    .fill("Anna");
+  await page.locator(".dial-suggestions").waitFor();
   await capture(
     "dialer",
-    "Choose your calling account.",
-    "Keep up to eight SIP identities in one compact phone.",
+    "Dial by name.",
+    "Type a name and pick a number from your macOS contacts.",
   );
+  await page.goto(url);
   await page.getByRole("button", { name: "Contacts", exact: true }).click();
-  await page.getByText("Anna Beispiel", { exact: true }).waitFor();
+  await page
+    .getByRole("button", { name: "Details for Anna Beispiel", exact: true })
+    .waitFor();
   await capture(
     "contacts",
-    "Find the person you need.",
-    "Search macOS contacts and keep favorites close.",
+    "Find a colleague.",
+    "Search by company or keep your favorite contacts at the top.",
   );
   await page.goto(url);
   await page.getByText("Registered", { exact: true }).waitFor();
   await page.evaluate(() => window.__appStoreFixture.setCall("active"));
   await page.getByText("Call in progress", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Transfer …", exact: true }).click();
+  await page.getByRole("textbox", { name: "Destination number" }).fill("Ben");
+  await page.locator(".dest-results").getByText("Ben Beispiel").waitFor();
   await capture(
     "call",
-    "Keep call controls within reach.",
-    "Mute, hold, keypad and transfer controls in one view.",
+    "Find the right extension.",
+    "Open Transfer during a call to search for a colleague.",
   );
+  await page.setViewportSize({ width: 800, height: 560 });
+  await page.locator(".wide .switcher").waitFor();
+  await page
+    .getByRole("button", { name: "Transfer destination Ben Beispiel · 1202" })
+    .click();
+  await page.getByRole("button", { name: "Start consultation" }).waitFor();
+  await page
+    .locator(".dest-summary")
+    .getByText("Ben Beispiel", { exact: true })
+    .waitFor();
+  await capture(
+    "expanded",
+    "Transfer the call.",
+    "Send Anna’s call to Ben directly or speak to Ben first.",
+  );
+  await page.setViewportSize({ width: 360, height: 560 });
   await page.goto(url);
   await page.getByRole("button", { name: "History", exact: true }).click();
   await page.getByText("Anna Beispiel", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Missed", exact: true }).click();
+  await page.getByText("Ben Beispiel", { exact: true }).click();
+  await page.locator(".history-details").waitFor();
   await capture(
     "history",
-    "Pick up where you left off.",
-    "Search local history and return calls through the original account.",
+    "Return a missed call.",
+    "Call back from history using the same SIP account.",
   );
-  await page.setViewportSize({ width: 900, height: 660 });
+  await page.setViewportSize({ width: 900, height: 780 });
   await page.goto(`${url}/?window=settings&section=audio`);
   await page.getByRole("heading", { name: "Sound", exact: true }).waitFor();
+  await page
+    .getByLabel("Ringtone output", { exact: true })
+    .selectOption("speakers");
   await capture(
     "settings",
-    "Set up your audio.",
-    "Choose separate microphone, call and ringtone outputs.",
+    "Choose where Ruf rings.",
+    "Use your speakers for the ringtone and your headset for the call.",
   );
   if (errors.length) throw new Error(errors.join("\n"));
 
@@ -195,49 +231,87 @@ try {
   const icon = Buffer.from(
     await Bun.file(join(root, "apps/desktop/public/ruf.svg")).arrayBuffer(),
   ).toString("base64");
-  const css = `@font-face{font-family:Plex;src:url(data:font/ttf;base64,${font})}@font-face{font-family:Plex;font-weight:600;src:url(data:font/ttf;base64,${semibold})}*{box-sizing:border-box}body{margin:0;background:#0d1117;color:#f0f6fc;font-family:Plex,sans-serif}main{height:640px;display:grid;grid-template-columns:1fr 360px;align-items:center;gap:34px;padding:32px 48px}.brand{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:600}.brand img{width:48px}small{color:#58a6ff;font-size:13px}h1{font-size:34px;font-weight:600;line-height:1.12;margin:26px 0 18px}p{font-size:17px;color:#c9d1d9;line-height:1.5;margin:0}.window{overflow:hidden;border:1px solid #30363d;border-radius:8px;box-shadow:0 16px 40px #0008}.title{font-size:12px;color:#9198a1;background:#161b22;text-align:center;padding:7px}.screen{display:block;width:100%;height:auto}.note{font-size:12px;color:#9198a1;margin-top:28px}.tag{display:inline-block;margin-top:18px;border:1px solid #30363d;padding:6px 10px;border-radius:4px;font-size:13px;color:#c9d1d9}`;
+  const css = `
+    @font-face{font-family:Plex;src:url(data:font/ttf;base64,${font})}
+    @font-face{font-family:Plex;font-weight:600;src:url(data:font/ttf;base64,${semibold})}
+    *{box-sizing:border-box}
+    body{margin:0;color:#f0f6fc;background:radial-gradient(ellipse at 86% 16%,#173b66,transparent 65%),#0b1421;font-family:Plex,sans-serif}
+    main{height:640px;display:grid;grid-template-columns:1fr 360px;align-items:center;gap:46px;padding:36px 64px}
+    section{height:100%;display:flex;flex-direction:column;justify-content:center;position:relative}
+    header{position:absolute;top:8px;display:flex;align-items:center;gap:12px;font-size:30px;font-weight:600}
+    header img{width:56px;margin-left:-5px}
+    h1{font-size:42px;font-weight:600;line-height:1.1;letter-spacing:-.025em;margin:16px 0}
+    p{font-size:20px;line-height:1.45;color:#d0dfef;margin:0;text-wrap:pretty}
+    footer{position:absolute;bottom:10px;font-size:13px;line-height:1.6;color:#a6bad1}
+    .screen{display:block;width:100%;outline:1px solid #405065;border-radius:12px;box-shadow:0 20px 46px #0006}
+    .wide{grid-template-columns:260px 1fr;gap:28px;padding:36px}
+    .wide h1{font-size:34px}
+    .wide p{font-size:18px}
+    .social{grid-template-columns:405px 1fr;gap:44px;padding:60px}
+    .social header{font-size:46px;top:20px}
+    .social header img{width:80px}
+    .social h1{font-size:52px;margin:0 0 22px}
+    .social p{font-size:24px;color:#90c7ff}
+    .social footer{font-size:17px;bottom:22px}
+  `;
+  const render = async (
+    layout: string,
+    image: string,
+    copy: string,
+    footer: string,
+    path: string,
+  ) => {
+    await stage.setContent(`<style>${css}</style>
+      <main class="${layout}">
+        <section>
+          <header><img src="data:image/svg+xml;base64,${icon}" alt="">Ruf</header>
+          ${copy}
+          <footer>${footer}</footer>
+        </section>
+        <img class="screen" src="${image}" alt="Ruf interface">
+      </main>`);
+    await stage.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images, (image) => image.decode()));
+      if (
+        document.documentElement.scrollWidth > innerWidth ||
+        document.documentElement.scrollHeight > innerHeight
+      )
+        throw new Error("Repository artwork exceeds the canvas");
+    });
+    await stage.screenshot({ path, animations: "disabled" });
+  };
   for (const [index, frame] of frames.entries()) {
-    const layout =
-      frame.name === "settings"
-        ? "main{grid-template-columns:260px 1fr;gap:30px;padding:32px}h1{font-size:30px}p{font-size:16px}"
-        : "";
-    await stage.setContent(
-      `<style>${css}${layout}</style><main><section><div class="brand"><img src="data:image/svg+xml;base64,${icon}" alt="">Ruf</div><small>${version} DEVELOPER PREVIEW</small><h1>${frame.heading}</h1><p>${frame.detail}</p><div class="tag">Rust · Tauri · Svelte · baresip</div><p class="note">UI preview with sample data.<br>No live call or audio in this walkthrough.</p></section><div class="window"><div class="title">Ruf</div><img class="screen" src="${frame.image}" alt="Ruf interface"></div></main>`,
+    await render(
+      frame.name === "settings" || frame.name === "expanded" ? "wide" : "",
+      frame.image,
+      `<h1>${frame.heading}</h1><p>${frame.detail}</p>`,
+      "Sample data · No live calls or audio",
+      join(scratch, `frame-${String(index).padStart(2, "0")}.png`),
     );
-    await stage.evaluate(() => document.fonts.ready);
-    await stage.locator("img").evaluateAll(async (images) => {
-      await Promise.all(
-        images.map((image) => (image as HTMLImageElement).decode()),
-      );
-    });
-    await stage.screenshot({
-      path: join(scratch, `frame-${String(index).padStart(2, "0")}.png`),
-      animations: "disabled",
-    });
   }
-  const first = frames[0]!;
   await stage.setViewportSize({ width: 1280, height: 640 });
-  await stage.setContent(
-    `<style>${css}main{grid-template-columns:1fr 360px;gap:70px;padding:32px 90px}h1{font-size:52px}p{font-size:21px}</style><main><section><div class="brand"><img src="data:image/svg+xml;base64,${icon}" alt="">Ruf</div><h1>Your SIP account.<br>A compact desktop phone.</h1><p>Open source. Rust, Tauri and Svelte.<br>macOS and Windows targets.</p><div class="tag">${version} Developer Preview · Free</div><p class="note">github.com/mardu-systems/ruf<br>Interface preview with sample data.</p></section><div class="window"><div class="title">Ruf</div><img class="screen" src="${first.image}" alt="Ruf dialer"></div></main>`,
+  await render(
+    "social",
+    frames.find((frame) => frame.name === "expanded")!.image,
+    "<h1>An open-source<br>SIP softphone</h1><p>macOS, Windows and Linux</p>",
+    "github.com/mardu-systems/ruf",
+    join(output, "social-preview.png"),
   );
-  await stage.evaluate(() => document.fonts.ready);
-  await stage.locator("img").evaluateAll(async (images) => {
-    await Promise.all(
-      images.map((image) => (image as HTMLImageElement).decode()),
-    );
-  });
-  await stage.screenshot({
-    path: join(output, "social-preview.png"),
-    animations: "disabled",
-  });
+  const secondsPerFrame = 5;
+  const input = [
+    "-y",
+    "-framerate",
+    `1/${secondsPerFrame}`,
+    "-i",
+    join(scratch, "frame-%02d.png"),
+    "-t",
+    String(frames.length * secondsPerFrame),
+  ];
   execFileSync(
     "ffmpeg",
     [
-      "-y",
-      "-framerate",
-      "1/6",
-      "-i",
-      join(scratch, "frame-%02d.png"),
+      ...input,
       "-filter_complex",
       "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse",
       "-loop",
@@ -249,11 +323,7 @@ try {
   execFileSync(
     "ffmpeg",
     [
-      "-y",
-      "-framerate",
-      "1/6",
-      "-i",
-      join(scratch, "frame-%02d.png"),
+      ...input,
       "-c:v",
       "libx264",
       "-r",

@@ -120,10 +120,10 @@ test("both offline release-note bundles agree on section order and the current r
     new URL("../../package.json", import.meta.url),
   ).json();
   expect(german.find((entry) => /^\d/.test(entry.title))?.title).toBe(
-    `${manifest.version} · Vorschau`,
+    manifest.version,
   );
   expect(english.find((entry) => /^\d/.test(entry.title))?.title).toBe(
-    `${manifest.version} · Preview`,
+    manifest.version,
   );
   expect(
     german.find((entry) => entry.title === "0.1.0 · Vorschau")?.changes[0],

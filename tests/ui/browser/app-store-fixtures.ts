@@ -20,14 +20,20 @@ export function installAppStoreFixtures(version = "0.1.1") {
     source: contact.source,
     name: contact.name,
   });
+  const english = window.__rufTestLanguage === "en";
+  const office = english ? "Office" : "Büro";
+  const project = english ? "Studio" : "Projektbüro";
+  const design = english ? "Design Studio" : "Designstudio";
+  const team = english ? "Project Team" : "Projektteam";
+  const company = english ? "Example Office" : "Beispielbüro";
   const contacts: FixtureContact[] = (
     [
-      ["Anna Beispiel", "Designstudio", "1201", true],
-      ["Ben Beispiel", "Projektteam", "1202", true],
-      ["Clara Muster", "Designstudio", "1203", false],
-      ["David Muster", "Projektteam", "1204", false],
-      ["Empfang", "Beispielbüro", "1000", false],
-      ["Werkstatt", "Beispielbüro", "1300", false],
+      ["Anna Beispiel", design, "1201", true],
+      ["Ben Beispiel", team, "1202", true],
+      ["Clara Muster", design, "1203", false],
+      ["David Muster", team, "1204", false],
+      [english ? "Reception" : "Empfang", company, "1000", false],
+      [english ? "Workshop" : "Werkstatt", company, "1300", false],
     ] satisfies Array<[string, string, string, boolean]>
   ).map(([name, organization, number, favorite], index) => ({
     id: `synthetic-store-contact-${index}`,
@@ -35,16 +41,16 @@ export function installAppStoreFixtures(version = "0.1.1") {
     name,
     organization,
     favorite,
-    phones: [{ label: "Büro", number, destination: number }],
+    phones: [{ label: office, number, destination: number }],
   }));
   contacts[0]!.phones.push({
-    label: "Projektbüro",
+    label: project,
     number: "2201",
     destination: "2201",
   });
   const account: FixtureAccount = {
     id: 1,
-    name: "Büro",
+    name: office,
     registrar: "sip.example.test",
     username: "1100",
     enabled: true,
@@ -72,10 +78,7 @@ export function installAppStoreFixtures(version = "0.1.1") {
     lastError: null,
     lastCallFailure: null,
     calls: [],
-    accounts: [
-      account,
-      { ...account, id: 2, name: "Projektbüro", username: "2100" },
-    ],
+    accounts: [account, { ...account, id: 2, name: project, username: "2100" }],
     selectedAccountId: 1,
     callAccountId: null,
     audioMode: "system",
@@ -97,7 +100,7 @@ export function installAppStoreFixtures(version = "0.1.1") {
     const duration = (index + 2) * 47000;
     return {
       id: `synthetic-store-history-${index}`,
-      accountName: "Büro",
+      accountName: office,
       accountRegistrar: account.registrar,
       accountUsername: account.username,
       direction: index % 2 ? "incoming" : "outgoing",
@@ -254,11 +257,23 @@ export function installAppStoreFixtures(version = "0.1.1") {
       if (command === "get_audio_devices")
         return {
           inputs: [
-            { id: "headset-input", name: "USB-Headset", selectable: true },
+            {
+              id: "headset-input",
+              name: english ? "USB Headset" : "USB-Headset",
+              selectable: true,
+            },
           ],
           outputs: [
-            { id: "headset-output", name: "USB-Headset", selectable: true },
-            { id: "speakers", name: "Interne Lautsprecher", selectable: true },
+            {
+              id: "headset-output",
+              name: english ? "USB Headset" : "USB-Headset",
+              selectable: true,
+            },
+            {
+              id: "speakers",
+              name: english ? "Built-in Speakers" : "Interne Lautsprecher",
+              selectable: true,
+            },
           ],
         };
       if (command === "get_history") {

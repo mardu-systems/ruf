@@ -1,6 +1,6 @@
 # Was ist neu in Ruf?
 
-## 0.3.0 · Vorschau
+## 0.3.0
 
 - Wähle unter „Allgemein“ zwischen „Kompakt“ und „Erweitert“. Im breiten Fenster stehen Kontakte oder Anrufverlauf neben dem Wählfeld und bleiben im Gespräch sichtbar. Ruf merkt sich die gewählte Startgröße auch dann, wenn du das Fenster von Hand anpasst.
 - Öffne Telefonlinks (tel:) unter macOS, Windows und Linux mit Ruf. Die Nummer erscheint zur Prüfung im Wählfeld. Während eines Gesprächs wartet sie dort bis zum Auflegen. Du startest den Anruf selbst.

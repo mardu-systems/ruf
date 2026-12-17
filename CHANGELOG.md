@@ -1,6 +1,6 @@
 # What's new in Ruf?
 
-## 0.3.0 · Preview
+## 0.3.0
 
 - Choose Compact or Expanded in General settings. A wide window shows contacts or call history beside the dialer and keeps them visible during calls. Resizing the window by hand preserves your preferred startup size.
 - Open telephone links (tel:) with Ruf on macOS, Windows and Linux. The number appears in the dialer for review. During a call, it waits until you hang up. You decide when to call.
