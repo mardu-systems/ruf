@@ -125,8 +125,9 @@ integration check, not a physical hardware or Wayland qualification.
 The notification integration test checks the actual icon name and desktop-entry
 hint received over D-Bus. `tests/interop/linux/bundles.sh <target>` also checks
 the visible launcher and icon in the built DEB/AppImage, the hidden DEB desktop
-alias and its content digest in the RPM file manifest. It rejects an AppImage
-whose visible launcher is replaced by the hidden alias.
+alias and its content digest in the RPM file manifest. The AppImage root must
+contain exactly one launcher, named `Ruf.desktop` or `sip-desktop.desktop`.
+Its contents must match the visible Ruf launcher, including telephone links.
 
 The isolated checks also cover missing D-Bus services, a stalled notification
 daemon, idempotent credential deletion and terminal audio-server loss.

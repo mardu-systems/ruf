@@ -38,9 +38,18 @@ done
 cmp apps/desktop/src-tauri/linux/sip-desktop.desktop \
   "$temporary/deb/usr/share/applications/sip-desktop.desktop"
 grep -Fxq 'NoDisplay=true' "$temporary/deb/usr/share/applications/sip-desktop.desktop"
-cmp apps/desktop/src-tauri/linux/ruf.desktop \
-  "$temporary/squashfs-root/sip-desktop.desktop"
-if grep -Fxq 'NoDisplay=true' "$temporary/squashfs-root/sip-desktop.desktop"; then
+# linuxdeploy can select either the product launcher or its executable alias.
+launchers=("$temporary"/squashfs-root/*.desktop)
+if (( ${#launchers[@]} != 1 )); then
+  echo "Expected one AppImage root launcher, found ${#launchers[@]}"
+  exit 1
+fi
+case "${launchers[0]##*/}" in
+  Ruf.desktop|sip-desktop.desktop) ;;
+  *) echo "Unexpected AppImage launcher: ${launchers[0]}"; exit 1 ;;
+esac
+cmp apps/desktop/src-tauri/linux/ruf.desktop "${launchers[0]}"
+if grep -Fxq 'NoDisplay=true' "${launchers[0]}"; then
   echo "AppImage Ruf launcher is hidden"
   exit 1
 fi
