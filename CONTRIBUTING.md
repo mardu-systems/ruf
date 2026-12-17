@@ -3,10 +3,9 @@
 Code, documentation, bug reports, interoperability testing and reviews are welcome.
 Read the [Code of Conduct](CODE_OF_CONDUCT.md) and
 [development setup](docs/development.md). Check the [README](README.md) before
-reporting a planned feature as a regression: this app is currently a development
-preview. The [release checklist](docs/release-checklist.md) records distribution gaps.
+reporting a planned feature as a regression. The [release checklist](docs/release-checklist.md) records distribution gaps.
 
-For a first contribution, follow the [preview tester guide](docs/testing-preview.md)
+For a first contribution, follow the [installation and testing guide](docs/testing-preview.md)
 or submit the [compatibility report form](https://github.com/mardu-systems/ruf/issues/new?template=compatibility_report.yml).
 Linux/Windows physical audio, Intel/ARM64 platform checks, FreeSWITCH
 interoperability and fresh-install setup are areas where observed results help.

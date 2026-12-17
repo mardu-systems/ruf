@@ -1,31 +1,28 @@
-# Try the Ruf Developer Preview
+# Install and test Ruf 0.3.0
 
-Ruf 0.1.1 is a free Developer Preview for people with a test SIP account or PBX.
-There are no in-app purchases. Use an isolated test environment and keep another
-way to make important calls. Provider and platform qualification is still open.
+You need a SIP account on a test phone system. Use an isolated test network and
+keep another way to make important calls. Hardware and provider testing is ongoing.
 
-## Get the preview
+## Get Ruf
 
-The published [v0.1.1 Developer Preview](https://github.com/mardu-systems/ruf/releases/tag/v0.1.1)
-provides macOS Apple Silicon and Windows x64 installers. These are the original
-11 November assets. [Newer development changes](releases/unreleased.md), including
-Linux and BLF, require a source build or a retained artifact from the matching
-[Actions run](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml).
-Source archives are not desktop installers, and a CI artifact is not a published
-release. See [source setup](../README.md#run-locally) and [Linux setup](linux.md).
+Choose the [installer for your computer](../README.md#download-ruf-030)
+from [Ruf 0.3.0](https://github.com/mardu-systems/ruf/releases/tag/v0.3.0).
+The source archives contain code for [building Ruf locally](../README.md#run-locally).
 
-| Development target      | Package              | Observed scope / remaining qualification                                                                               |
-| ----------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| macOS 14+ Apple Silicon | App / DMG            | Native PR CI passed; inspect the exact asset's signing/notarization status.                                            |
-| macOS 14+ Intel         | App / DMG            | Native build target and local Intel-toolchain evidence; physical Intel acceptance remains separate.                    |
-| Windows 11 x64          | NSIS EXE             | Native tests and installer passed on Windows Server CI; installed Windows 11 and physical audio remain unqualified.    |
-| Windows 11 ARM64        | NSIS EXE             | Experimental full-matrix CI artifact, excluded from release-draft assets; hardware/SIP acceptance remains open.        |
-| Linux GNU x64           | DEB / RPM / AppImage | Native PR CI, service checks, packages and isolated startup passed.                                                    |
-| Linux GNU ARM64         | DEB / RPM / AppImage | Ubuntu/GNOME and Fedora/KDE UTM acceptance; Fedora used Ubuntu-built executables. Physical headset checks remain open. |
+| System                              | Choose this file                                       | Installation                                      |
+| ----------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| macOS 14+                           | `aarch64.dmg` for Apple Silicon or `x64.dmg` for Intel | Open the disk image and drag Ruf to Applications. |
+| Windows 11 x64                      | `x64-setup.exe`                                        | Run the installer and follow the prompts.         |
+| Debian or Ubuntu                    | `amd64.deb` or `arm64.deb`                             | Open with your package manager.                   |
+| Fedora or openSUSE                  | `x86_64.rpm` or `aarch64.rpm`                          | Open with your package manager.                   |
+| Other compatible GNU/Linux desktops | `amd64.AppImage` or `aarch64.AppImage`                 | Mark the file as executable and open it.          |
 
-The [platform matrix](platforms.md) defines distro, CPU and ABI boundaries.
-The [verification index](verification/README.md) records source-specific results.
-The latest three-target PR result does not establish a passing six-target run.
+The macOS apps use ad hoc signatures without Apple notarization. Windows
+installers are unsigned. Windows ARM64 is an experimental CI build only.
+Check the [Linux setup guide](linux.md) for audio, keyring and desktop dependencies.
+See the [platform matrix](platforms.md) for OS and CPU requirements.
+
+## Verify the download
 
 For release downloads, compare your installer with its matching line in
 `SHA256SUMS`. On macOS use `shasum -a 256 <installer>.dmg`, on Linux

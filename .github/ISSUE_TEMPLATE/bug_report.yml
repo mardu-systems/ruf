@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check existing issues and the README first: this app is currently a development preview.
+        Check existing issues and the README first.
         This report is public. Remove credentials, real numbers, names, addresses,
         Call-IDs, contact lists and private call traces. For security issues, follow
         SECURITY.md and arrange a private channel instead.
@@ -13,7 +13,7 @@ body:
     id: version
     attributes:
       label: App version or commit
-      placeholder: "0.1.1 plus the source commit or installer filename"
+      placeholder: "0.3.0 plus the source commit or installer filename"
     validations:
       required: true
   - type: dropdown

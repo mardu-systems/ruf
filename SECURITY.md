@@ -2,7 +2,7 @@
 
 ## Project status
 
-This is a development preview with no supported production release yet. Build
+Ruf 0.3.0 is intended for isolated test networks. Build
 success does not establish telephone, audio or security qualification. Reports
 about existing code are welcome; there is no guaranteed response time, fix date
 or long-term support policy at this stage.

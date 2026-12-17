@@ -1,10 +1,10 @@
 # Release checklist
 
-Ruf 0.1.1 is a development preview for isolated test networks. A passing build
+Ruf 0.3.0 is intended for isolated test networks. A passing build
 allows a reviewable installer draft; it does not establish production readiness.
 Use [development commands](development.md) and [CI/release behavior](ci-cd.md).
 
-## Before creating a preview draft
+## Before creating a release draft
 
 - Review all intended source changes, including currently untracked source files.
   Keep build output, recordings, credentials and personal account/contact/call data
@@ -28,7 +28,7 @@ Use [development commands](development.md) and [CI/release behavior](ci-cd.md).
   treating their artifacts as verified. The tag workflow waits for all of them.
 - Download every selected installer, its SBOM/build manifest and SHA256SUMS from
   the resulting draft and verify their hashes. A green three-target PR run does
-  not replace the full six-target release workflow. Inspect contents and bundled licenses before publishing a preview.
+  not replace the full six-target release workflow. Inspect contents and bundled licenses before publishing a release.
 
 ## Public production distribution blockers
 
@@ -55,7 +55,7 @@ Use [development commands](development.md) and [CI/release behavior](ci-cd.md).
   speakers/headsets and incoming/outgoing audio through supported PBXs/networks.
   For Linux, record distro, desktop/session, credential provider and PulseAudio or
   pipewire-pulse; include physical device unplug/replug and routing afterward.
-- Document the preview's isolated-test-network boundary. UDP/TCP signaling and
+- Document the isolated-test-network boundary. UDP/TCP signaling and
   ordinary RTP remain unencrypted. Verified TLS and required SDES-SRTP with TLS
   are implemented without plaintext fallback; qualify them against the actual
   provider, platform and shipped build. Per-call observations do not establish
@@ -78,7 +78,7 @@ signing key, release policy and verification before being enabled.
 
 ## Supported beta qualification
 
-The original beta acceptance baseline remains unfulfilled. The current preview
+The original beta acceptance baseline remains unfulfilled. The current release
 and local Asterisk results do not establish this matrix:
 
 - Qualify macOS 14+ Apple Silicon and Windows 11 x64 with physical audio hardware

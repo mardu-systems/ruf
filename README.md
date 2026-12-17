@@ -1,84 +1,90 @@
 <div align="center">
 
-<img src="apps/desktop/src-tauri/icons/128x128.png" alt="Ruf app icon" width="80" height="80">
+<img src="apps/desktop/src-tauri/icons/128x128.png" alt="" width="80" height="80">
 
 # Ruf
 
-**A compact SIP softphone for macOS, Windows and Linux.**
+**An open-source SIP softphone for macOS, Windows and Linux.**
 
-[![CI](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml)
-[![Source version 0.3.0 Developer Preview](https://img.shields.io/badge/Source-0.3.0%20Developer%20Preview-1d4ed8)](docs/releases/0.3.0.md)
-[![Target platforms: macOS, Windows and Linux](https://img.shields.io/badge/Platforms-macOS%20%7C%20Windows%20%7C%20Linux-64748b)](docs/platforms.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-15803d)](LICENSE)
-
-[Get the preview](docs/testing-preview.md#get-the-preview) · [Watch the UI demo](#ui-demo) · [Report a bug](https://github.com/mardu-systems/ruf/issues/new?template=bug_report.yml) · [Help test compatibility](docs/testing-preview.md#help-test-compatibility)
+[Download Ruf 0.3.0](#download-ruf-030) · [Getting started](#getting-started) · [Watch the demo](#ui-demo) · [Report a bug](https://github.com/mardu-systems/ruf/issues/new?template=bug_report.yml) · [Discussions](https://github.com/mardu-systems/ruf/discussions)
 
 </div>
 
-Ruf connects your desktop to a SIP telephone system. Dial numbers or extensions,
-manage multiple accounts, and keep contacts and recent calls in a clear interface.
-Mute, hold, the DTMF keypad and transfer controls stay within reach during a call.
+Use your existing SIP account to make and receive calls on your computer.
+When a caller asks for a colleague, find their extension beside the call controls.
+You can transfer the call immediately or speak to your colleague first.
 
-This is a Developer Preview for isolated test networks, not production use.
-The [0.3.0 development version](docs/releases/0.3.0.md) adds an expanded phone
-window, telephone links and regional number matching to the
-[0.2.0 preview](docs/releases/0.2.0.md). See the [tester guide](docs/testing-preview.md)
-for installation and testing instructions.
+<p align="center">
+  <img src="docs/screenshots/expanded.png" alt="Ruf on macOS with Anna on the line and Ben selected from Contacts for a direct transfer or consultation" width="800">
+</p>
+
+## Download Ruf 0.3.0
+
+| Platform                  | Download                                                                                                                                                                                                                                                                                       |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| macOS 14+ · Apple Silicon | [DMG](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_aarch64.dmg)                                                                                                                                                                                                     |
+| macOS 14+ · Intel         | [DMG](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_x64.dmg)                                                                                                                                                                                                         |
+| Windows 11 · x64          | [Setup EXE](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_x64-setup.exe)                                                                                                                                                                                             |
+| Linux · x64               | [DEB](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_amd64.deb) · [RPM](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf-0.3.0-1.x86_64.rpm) · [AppImage](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_amd64.AppImage)    |
+| Linux · ARM64             | [DEB](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_arm64.deb) · [RPM](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf-0.3.0-1.aarch64.rpm) · [AppImage](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/Ruf_0.3.0_aarch64.AppImage) |
+
+[Release notes](https://github.com/mardu-systems/ruf/releases/tag/v0.3.0) · [SHA256SUMS](https://github.com/mardu-systems/ruf/releases/download/v0.3.0/SHA256SUMS) · [Installation and verification](docs/testing-preview.md) · [Linux requirements](docs/linux.md)
+
+The macOS apps are ad hoc signed and lack Apple
+notarization. The Windows installer is unsigned. Use an isolated test network
+and keep another way to make important calls. Hardware and provider testing
+is still in progress.
+
+## What you can do with Ruf
+
+- **Choose a line.** Save up to eight SIP accounts and choose which one to call from.
+  Return missed calls through the account that received them.
+- **Dial by name or number.** Open a `tel:` link and review the number before calling.
+  On macOS, search contacts by name, company or number with your permission.
+- **See who is available.** Monitor up to 32 extensions per account if your
+  phone system supports busy lamp fields (BLF).
+- **Manage a call.** Mute, hold, send keypad tones or start a consultation.
+  Use the compact window or keep contacts and history one click away in the expanded view.
+- **Choose where Ruf rings.** Hear the ringtone through your speakers while
+  keeping the conversation on your headset.
+- **Control local history.** Choose how long to keep completed calls or
+  turn history off. Hide caller details in desktop notifications.
+
+Ruf runs in German and English. Press **⌘K** on macOS or **Ctrl+K** on Windows
+and Linux to search. You can keep Ruf in the system tray between calls.
 
 ## UI demo
 
-<img src="docs/screenshots/demo.gif" alt="Ruf UI walkthrough: dialer, contacts, call controls, history and audio settings" width="960" height="640">
+![Ruf walkthrough showing contact search, a transfer, a missed call and audio settings](docs/screenshots/demo.gif)
 
-This 30-second walkthrough uses the real interface with synthetic IPC states,
-fictional contacts and no live SIP or audio. German and English are available;
-the captures show English. [Media provenance and regeneration](docs/screenshots/README.md).
-
-## Screenshots
-
-<table>
-  <tr>
-    <th>Dialer</th>
-    <th>Active call</th>
-    <th>Contacts</th>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/dialer.png" alt="Ruf account selection and compact dialer" width="260" height="404"></td>
-    <td><img src="docs/screenshots/call.png" alt="Active call with hold, mute and transfer controls" width="260" height="404"></td>
-    <td><img src="docs/screenshots/contacts.png" alt="macOS contacts with search and favorites" width="260" height="404"></td>
-  </tr>
-</table>
+This 30-second walkthrough uses fictional accounts and simulated calls.
+[How we captured the interface](docs/screenshots/README.md)
 
 <details>
-<summary>View audio settings</summary>
+<summary>View individual screenshots</summary>
 
-<img src="docs/screenshots/settings.png" alt="Ruf microphone, speaker and ringtone output settings" width="900" height="660">
+| Dial by name                                            | Contacts on macOS                                        | Transfer a call                                            |
+| ------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------- |
+| ![Two extensions for Anna](docs/screenshots/dialer.png) | ![Contacts and favorites](docs/screenshots/contacts.png) | ![Search for Ben during a call](docs/screenshots/call.png) |
+
+[Expanded call window](docs/screenshots/expanded.png) · [Missed call and callback](docs/screenshots/history.png) · [Sound settings](docs/screenshots/settings.png)
 
 </details>
 
-The screenshots illustrate the English preview interface with fictional demo
-accounts and contacts; newer development changes are described below. They do
-not establish real calling or operating-system acceptance.
+## Getting started
 
-## Features
+1. Open **Settings → SIP accounts** and add the server and credentials for your test account.
+2. Wait for **Registered**. In **Sound**, choose your microphone, speaker and ringtone output.
+3. Call a test extension and check that both parties can hear each other.
+4. In **General**, choose **Compact** or **Expanded** and set your dialing region.
 
-| Area                  | What Ruf offers                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Multiple accounts** | Up to eight saved SIP accounts, independently enabled, with a selectable outgoing identity.                                                       |
-| **Extension status**  | Monitor up to 32 extensions per account through SIP BLF: unknown, idle, ringing or busy, when supported by the PBX.                               |
-| **Calls**             | Answer, reject, hang up, mute, hold and send native DTMF tones for digits, star and hash.                                                         |
-| **Transfers**         | Transfer directly or start a consultation, switch between calls and complete the attended transfer.                                               |
-| **macOS contacts**    | Search after explicit permission, use favorites and identify matching contacts while dialing or on a call.                                        |
-| **Local history**     | Call outcomes and duration, callbacks through the original account, and configurable history storage and retention.                               |
-| **Audio**             | Select microphone, call speaker and ringtone outputs separately, and check them with short audio tests.                                           |
-| **Desktop**           | Tray menu, background operation, keyboard shortcuts and search with ⌘K or Ctrl+K; native incoming-call notifications on macOS, Windows and Linux. |
-| **Languages**         | German and English across the phone, settings and native presentation; follows the system or your saved selection.                                |
+The [setup guide](docs/testing-preview.md#connect-your-test-account) covers transport,
+permissions and your first call. [Share a compatibility report](https://github.com/mardu-systems/ruf/issues/new?template=compatibility_report.yml)
+with your platform and phone system.
 
-Rust and Tauri 2 power the desktop application, with Svelte for the interface.
-SIP and audio run natively through baresip. Original project code uses the
-[MIT license](LICENSE); dependencies retain their own licenses.
+### Open telephone links
 
-Ruf can open `tel:` links and put the number in the dialer for review. Use
-**Call** to place the call. Choose Ruf as the handler after installation.
+Choose Ruf as the handler for `tel:` links after installation. Press **Call** to dial.
 
 - **macOS** uses **Phone → Settings → General → Default for calls**. On older
   macOS versions, look for the same option in FaceTime.
@@ -89,17 +95,10 @@ Ruf can open `tel:` links and put the number in the dialer for review. Use
 
 ## Status and limitations
 
-- Development targets are **macOS 14+ ARM64/Intel**, **Windows 11 x64/ARM64**
-  and **Linux GNU x64/ARM64**. Windows ARM64 is an experimental CI artifact;
-  Linux provides DEB, RPM and AppImage packages. See the
-  [platform matrix](docs/platforms.md) and [Linux setup](docs/linux.md).
-  The [verification records](docs/verification/README.md) distinguish hosted
-  builds, Ubuntu/Fedora VM acceptance and remaining physical-device tests.
-- Default direct-distribution builds use ad hoc signing on macOS; Windows
-  installers are unsigned. Local Developer ID signing is separately documented,
-  but it does not establish notarization or the identity of a future hosted
-  installer. Check each release's actual asset status. The
-  [release checklist](docs/release-checklist.md) tracks qualification steps.
+- See the [platform matrix](docs/platforms.md) for operating system requirements.
+  Windows ARM64 builds are experimental and only available as CI artifacts.
+  [Verification records](docs/verification/README.md) and the [release checklist](docs/release-checklist.md)
+  describe remaining hardware and interoperability tests.
 - Accounts support UDP, TCP and TLS, plus required SDES-SRTP with TLS.
   UDP/TCP and ordinary RTP are unencrypted. TLS verifies certificates and hosts
   through the operating system, with no automatic plaintext fallback. Call
@@ -113,10 +112,17 @@ Ruf can open `tel:` links and put the number in the dialer for review. Use
   provider, desktop notifications and PulseAudio or pipewire-pulse; see the
   [Linux acceptance boundaries](docs/linux.md#manual-release-acceptance).
 
-Ruf remains free and open source on GitHub, with no in-app purchases.
+Ruf is free on GitHub and has no in-app purchases.
 An optional paid Mac App Store release is planned.
 
 ## Run locally
+
+[![CI](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mardu-systems/ruf/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-15803d)](LICENSE)
+
+Ruf uses Rust and Tauri 2 with a Svelte interface. Native calling and audio
+use baresip. Original project code is [MIT licensed](LICENSE). Dependencies
+retain their own licenses.
 
 Use the Bun and Rust versions pinned in `.bun-version` and `rust-toolchain.toml`,
 and install the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).

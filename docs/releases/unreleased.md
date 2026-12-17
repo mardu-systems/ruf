@@ -1,6 +1,6 @@
 # Unreleased development changes
 
-The workspace now targets **0.3.0 Developer Preview**. See the
+The latest release is **Ruf 0.3.0**. See the
 [0.3.0 notes](0.3.0.md) for changes since [v0.2.0](0.2.0.md) and the
 [English](../../CHANGELOG.md) and [German](../../CHANGELOG.de.md) changelogs.
 Record the source revision and build manifest when reporting results.
